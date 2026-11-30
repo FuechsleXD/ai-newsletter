@@ -6,6 +6,9 @@ import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -22,6 +25,34 @@ public interface DigestRunRepository extends JpaRepository<DigestRun, Long> {
   List<DigestRun> findByStatusAndStartedAtBeforeOrderByStartedAt(RunStatus status, Instant before);
 
   Optional<DigestRun> findByProcessInstanceId(String processInstanceId);
+
+  /** Runs of the topic that started after the given time (rate limit of manual runs). */
+  long countByTopicIdAndStartedAtAfter(Long topicId, Instant after);
+
+  /** Oldest run of the topic that started after the given time. */
+  Optional<DigestRun> findFirstByTopicIdAndStartedAtAfterOrderByStartedAt(
+      Long topicId, Instant after);
+
+  /** Runs with their topic that started in [from, to); topic and status filter only if set. */
+  @EntityGraph(attributePaths = "topic")
+  @Query(
+      """
+      select r from DigestRun r
+      where (:topicId is null or r.topic.id = :topicId)
+        and (:status is null or r.status = :status)
+        and r.startedAt >= :from
+        and r.startedAt < :to
+      """)
+  Page<DigestRun> findFiltered(
+      @Param("topicId") Long topicId,
+      @Param("status") RunStatus status,
+      @Param("from") Instant from,
+      @Param("to") Instant to,
+      Pageable pageable);
+
+  /** Run with topic and aggregator model, for the API. */
+  @EntityGraph(attributePaths = {"topic", "aggregatorModel"})
+  Optional<DigestRun> findDetailedById(Long id);
 
   /** Run locked for update, so a cancellation and the end of the process do not overlap. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)

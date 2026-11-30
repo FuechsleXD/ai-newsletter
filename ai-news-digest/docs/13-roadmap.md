@@ -46,7 +46,7 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 
 ## Phase 5 – API und Security
 - [x] 19a. REST-API Teil 1: `GlobalExceptionHandler` mit `traceId` und Feldfehlern, Request-ID im Log, OpenAPI (springdoc, Swagger-UI nur `dev`), Konfiguration über `/api/v1`: Zeitpläne mit Vorschau, Topics mit Modellen und Empfängern, Anbieter, Modelle, Empfänger, Budget; Optimistic Locking, Pagination, Reload des Schedulers nach Änderungen
-- [ ] 19b. REST-API Teil 2: Läufe (Liste, Detail, PDF, Mail-Vorschau, Abbrechen), manueller Lauf mit 409/422/429, Kostenauswertung
+- [x] 19b. REST-API Teil 2: Läufe (Liste, Detail, PDF, Mail-Vorschau mit CSP, Abbrechen), manueller Lauf mit 404/409/422/429 (`Retry-After`), Kostenauswertung
 - [ ] 20. Security: Keycloak (Compose lokal und Produktion, Realm-Datei), JWT-Prüfung, Rollen, Engine-Endpunkte sperren, Actuator intern, Security-Tests; danach API über Caddy freigeben
 
 ## Phase 6 – Frontend

@@ -2,17 +2,21 @@ package de.fuechsle.ainewsletter.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.fuechsle.ainewsletter.service.BudgetExceededException;
 import de.fuechsle.ainewsletter.service.InvalidRequestException;
+import de.fuechsle.ainewsletter.service.RateLimitExceededException;
 import de.fuechsle.ainewsletter.service.RunAlreadyActiveException;
 import de.fuechsle.ainewsletter.service.TopicNotFoundException;
 import java.net.URI;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
@@ -75,6 +79,18 @@ class GlobalExceptionHandlerTest {
     assertThat(locked.getStatus()).isEqualTo(409);
     assertThat(integrity.getStatus()).isEqualTo(409);
     assertThat(integrity.toString()).doesNotContain("uq_topic_name");
+  }
+
+  @Test
+  void budgetIsUnprocessableAndRateLimitSaysWhenToRetry() {
+    ProblemDetail budget = handler.budgetExceeded(new BudgetExceededException(), request);
+    ResponseEntity<ProblemDetail> limited =
+        handler.rateLimited(new RateLimitExceededException(3, Duration.ofMillis(61_500)), request);
+
+    assertThat(budget.getStatus()).isEqualTo(422);
+    assertThat(limited.getStatusCode().value()).isEqualTo(429);
+    assertThat(limited.getHeaders().getFirst("Retry-After")).isEqualTo("62");
+    assertThat(limited.getBody().getDetail()).startsWith("Höchstens 3 Läufe pro Stunde");
   }
 
   @Test
