@@ -56,7 +56,7 @@ Danach:
 - Mit `run_window` in `prod.tfvars` läuft die Instanz nur im Zeitfenster (Runbook `zeitfenster.md`); für den Aufbau außerhalb des Fensters die Instanz mit `infra/cd/instance-power.sh start` starten
 
 ## 5. Secret-Werte eintragen
-Terraform legt die Secrets leer an (`terraform output secret_names`). Passwörter nur aus Buchstaben und Ziffern, damit sie in der Env-Datei nicht maskiert werden müssen. Für die drei DB-Passwörter, je einmal mit `db/postgres`, `db/migration` und `db/app`:
+Terraform legt die Secrets leer an (`terraform output secret_names`). Passwörter nur aus Buchstaben und Ziffern, damit sie in der Env-Datei nicht maskiert werden müssen. Für die DB-Passwörter, je einmal mit `db/postgres`, `db/migration`, `db/app` und (seit Schritt 20b) `keycloak/db` sowie `keycloak/admin`:
 
 ```powershell
 aws secretsmanager put-secret-value --secret-id newsdigest/prod/db/postgres --secret-string (aws secretsmanager get-random-password --password-length 40 --exclude-punctuation --query RandomPassword --output text)

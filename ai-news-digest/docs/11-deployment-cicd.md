@@ -25,7 +25,7 @@
 - SES: Bounces und Beschwerden werden per SNS (Topic der Alarme) an den Betreiber gemeldet, die Weiterleitung per Mail ist aus; betroffene Empfänger deaktiviere ich manuell (Runbook `docs/betrieb/alarme.md`)
 
 ## Datenbank-Backups
-- Täglich `pg_dump` (beide Schemas) per Zeitplan auf der Instanz, verschlüsselt nach S3; Aufbewahrung 30 Tage über eine S3-Lifecycle-Regel
+- Täglich `pg_dump` (beide Schemas, seit Schritt 20b zusätzlich die Datenbank `keycloak`) per Zeitplan auf der Instanz, verschlüsselt nach S3; Aufbewahrung 30 Tage über eine S3-Lifecycle-Regel
 - Zusätzlich EBS-Snapshots über den Data Lifecycle Manager, 7 Stück: täglich, mit Zeitfenster (Schritt 16b) wöchentlich nach dem Stopp
 - Wiederherstellung ist als Runbook in `docs/betrieb/wiederherstellung.md` beschrieben und wird einmal nach dem ersten Deployment ausprobiert
 - Fehlgeschlagenes Backup löst einen CloudWatch-Alarm aus: `infra/server/backup.sh` meldet jeden Erfolg als Metrik `NewsDigest/BackupSucceeded`, fehlt sie 24 Stunden (mit Zeitfenster 7 Tage), alarmiert `newsdigest-prod-backup-missing`
@@ -36,12 +36,13 @@
 - Spring-Boot-Layered-Jar (`-Djarmode=tools extract --layers`), Nicht-Root-Benutzer `app` (UID 10001), keine Secrets im Image (`.dockerignore` lässt nur Wrapper, `pom.xml` und `src/main` durch), `HEALTHCHECK` gegen den internen Actuator, `-XX:MaxRAMPercentage=75`
 - Frontend-Build als eigenes Image oder Artefakt für Caddy
 - `docker-compose.yml` für lokal: PostgreSQL, Mailpit (lokaler Mailserver zum Ansehen der Mails), Gotenberg, Keycloak mit Realm-Import und Testbenutzern (nur lokal); S3-Ersatz nur nach Rückfrage
-- `docker-compose.prod.yml` für den Server: App (Profil `prod`: KI-Keys aus dem Secrets Manager, PDFs in S3, SES-SMTP), Caddy, PostgreSQL, Gotenberg; Backup-Job und Log-Treiber `awslogs` folgen in Schritt 11b, Keycloak in Schritt 20
+- `docker-compose.prod.yml` für den Server: App (Profil `prod`: KI-Keys aus dem Secrets Manager, PDFs in S3, SES-SMTP), Caddy, PostgreSQL, Gotenberg und seit Schritt 20b Keycloak (Runbook `docs/betrieb/keycloak.md`); Log-Treiber `awslogs` über `docker-compose.aws.yml`
   - Werte aus einer nicht eingecheckten Env-Datei (Vorlage `.env.prod.example`), Pflichtwerte mit `${VAR:?}`; das App-Image kommt per `APP_IMAGE` mit festem Tag
-  - Netze: `edge` (Caddy, App; Internet für KI-Anbieter und Mail) und `backend` (`internal: true`: App, PostgreSQL, Gotenberg ohne Internetzugang); veröffentlicht sind nur 80/443 von Caddy
-  - Caddy (`docker/caddy/Caddyfile`): HTTPS für `DOMAIN`, `/health` auf `/actuator/health` der App (Management-Port 8081), alles andere auf die Platzhalterseite `docker/caddy/site/`; Security-Header (HSTS, CSP, `nosniff`, `DENY`)
+  - Netze: `edge` (Caddy, App, Keycloak; Internet für KI-Anbieter und Mail) und `backend` (`internal: true`: App, Keycloak, PostgreSQL, Gotenberg ohne Internetzugang); veröffentlicht sind nur 80/443 von Caddy, die Keycloak-Konsole nur auf `127.0.0.1:8180` der Instanz (SSM-Portweiterleitung)
+  - Caddy (`docker/caddy/Caddyfile`): HTTPS für `DOMAIN`; `/health` auf `/actuator/health` der App (Management-Port 8081), `/api/*` auf die App, `/auth/realms/newsdigest/*` und `/auth/resources/*` auf Keycloak, alles andere unter `/auth` 404 (Konsole, Master-Realm), sonst die Platzhalterseite `docker/caddy/site/`; HSTS, `nosniff` und `Referrer-Policy` überall, CSP und `DENY` für die Platzhalterseite (API und Keycloak setzen ihre eigenen)
+  - Keycloak: Produktionsmodus hinter `/auth`, Datenbank `keycloak` (legt `deploy.sh` bzw. auf leerem Volume `docker/postgres/init/02-create-keycloak-db.sh` an), Realm-Import aus `infra/keycloak/`, Healthcheck über den Management-Port 9000; die App holt die Schlüssel intern (`http://keycloak:8080/...`), der Issuer ist die öffentliche Adresse
   - Lokal ausprobieren: `docs/betrieb/prod-compose-lokal.md`
-- Instanzgröße: Speicherbedarf von App, Keycloak, PostgreSQL und Gotenberg zusammen beachten; nach dem ersten Deployment mit echten Werten prüfen
+- Instanzgröße: Speicherbedarf von App, Keycloak, PostgreSQL und Gotenberg zusammen beachten; nach dem ersten Deployment mit echten Werten prüfen. Seit Schritt 20b Speichergrenzen: App 1,5 GB (JVM davon 75 %), Keycloak 768 MB (70 %); PostgreSQL und Gotenberg ohne Grenze
 - Tags: Git-SHA, bei Releases zusätzlich Version; nie `latest`
 
 ## GitHub Actions (`.github/workflows/`)

@@ -60,6 +60,8 @@ infra/server/run-on-server.sh "$INSTANCE" 'cd /opt/newsdigest && docker compose 
 
 5. Prüfen: https://fuechslexd.com/health, letzte Läufe (Abfrage aus `erster-produktionslauf.md` §3), offene Incidents in `bpm.act_ru_incident`
 
+Die Datenbank `keycloak` (Benutzer, Sitzungen, Realm) liegt als eigener Dump `keycloak-<zeitpunkt>.dump` daneben; Wiederherstellung wie oben, siehe `keycloak.md`.
+
 ## Variante B: aus EBS-Snapshot
 Wenn das ganze Datenvolume verloren oder defekt ist (es enthält alle Docker-Daten: Datenbank, Zertifikate, Images).
 1. Snapshot wählen: EC2 → Snapshots, Tag `Backup = newsdigest-prod-daily`

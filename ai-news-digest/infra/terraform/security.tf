@@ -5,12 +5,14 @@ locals {
   secret_prefix = "newsdigest/prod"
   # Runtime secrets are read by the app, start secrets by deploy.sh (ADR-015)
   secrets = {
-    "ai/anthropic"  = "API key of Anthropic (read by the app, rotatable without restart)"
-    "db/postgres"   = "Password of the PostgreSQL superuser (administration and init only)"
-    "db/migration"  = "Password of newsdigest_migration (Flyway)"
-    "db/app"        = "Password of newsdigest_app (data access)"
-    "mail/smtp"     = "SES SMTP credentials as JSON {\"username\": ..., \"password\": ...}"
-    "mail/operator" = "Mail address of the operator for error mails"
+    "ai/anthropic"   = "API key of Anthropic (read by the app, rotatable without restart)"
+    "db/postgres"    = "Password of the PostgreSQL superuser (administration and init only)"
+    "db/migration"   = "Password of newsdigest_migration (Flyway)"
+    "db/app"         = "Password of newsdigest_app (data access)"
+    "mail/smtp"      = "SES SMTP credentials as JSON {\"username\": ..., \"password\": ...}"
+    "mail/operator"  = "Mail address of the operator for error mails"
+    "keycloak/db"    = "Password of the database user keycloak (letters and digits)"
+    "keycloak/admin" = "Password of the temporary Keycloak admin temp-admin (letters and digits)"
   }
 }
 

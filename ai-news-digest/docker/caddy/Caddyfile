@@ -1,6 +1,7 @@
 # Reverse proxy and HTTPS (docs/11-deployment-cicd.md, docs/06-security.md).
-# Until Keycloak runs in production (roadmap 20b) only the placeholder page and the health check are
-# public; the API, the engine UI, dev endpoints and the other actuator endpoints are not reachable.
+# Public: the REST API (Bearer token, roadmap 20a), the login paths of the realm "newsdigest", the
+# health check and, until the UI exists, a placeholder page. Not public: Actuator (only /health),
+# the Keycloak admin console and the master realm, dev endpoints and the engine.
 # DOMAIN=localhost (local test) uses Caddy's internal CA instead of Let's Encrypt.
 
 {$DOMAIN} {
@@ -9,9 +10,7 @@
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"
-		Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'"
 		-Server
 	}
 
@@ -22,7 +21,28 @@
 		reverse_proxy app:8081
 	}
 
+	# REST API; the app sets CSP and frame headers itself (the mail preview has its own policy)
+	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	# Login, tokens, keys and account page of the realm; Keycloak sets its own headers
+	handle /auth/realms/newsdigest/* {
+		reverse_proxy keycloak:8080
+	}
+	handle /auth/resources/* {
+		reverse_proxy keycloak:8080
+	}
+	# Admin console, master realm and everything else of Keycloak stay internal
+	handle /auth/* {
+		respond 404
+	}
+
 	handle {
+		header {
+			X-Frame-Options "DENY"
+			Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'"
+		}
 		root * /srv
 		try_files {path} /index.html
 		file_server

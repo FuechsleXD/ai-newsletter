@@ -18,3 +18,5 @@ services:
     logging: *cloudwatch-logs
   gotenberg:
     logging: *cloudwatch-logs
+  keycloak:
+    logging: *cloudwatch-logs
