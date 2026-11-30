@@ -41,6 +41,15 @@ spring:
     placeholders:
       appUser: ${spring.datasource.username}
 
+  # Lists of the REST API (docs/12-defaults.md, "API")
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+        # Stable JSON of a page: content plus page (size, number, totalElements, totalPages)
+        serialization-mode: via-dto
+
   jpa:
     open-in-view: false
     hibernate:
@@ -85,3 +94,14 @@ management:
 
 # Defaults are defined in de.fuechsle.ainewsletter.config.NewsDigestProperties (docs/12-defaults.md).
 # Override individual values here or via environment variables, e.g. NEWSDIGEST_BUDGET_MONTHLYLIMITUSD=20.
+
+# Request id of every log line (web.RequestIdFilter); also the traceId of every error response
+logging:
+  pattern:
+    correlation: "[%X{traceId:-}] "
+
+# OpenAPI description under /v3/api-docs; Swagger UI only in profile dev (docs/05-api.md)
+springdoc:
+  paths-to-match: /api/**
+  swagger-ui:
+    enabled: false

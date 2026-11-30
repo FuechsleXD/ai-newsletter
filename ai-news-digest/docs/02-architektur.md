@@ -17,9 +17,9 @@ Hosting ohne Load Balancer, Details in `11-deployment-cicd.md`.
 | Package | Inhalt |
 |---|---|
 | `config` | `@ConfigurationProperties` (Defaults), technische Konfiguration |
-| `web` | Controller, Request/Response-Records, Mapper, `GlobalExceptionHandler` |
+| `web` | Controller unter `/api/v1` mit Request/Response-Records je Ressource (`web.schedule`, `web.topic`, `web.provider`, `web.model`, `web.recipient`, `web.budget`), `GlobalExceptionHandler`, `RequestIdFilter`; Entwickler-Endpunkte in `web.dev` |
 | `security` | Security-Konfiguration, Entry Point, Access-Denied-Handler |
-| `service` | Fachlogik, fachliche Exceptions; Abbrechen eines Laufs (`RunCancellationService`) |
+| `service` | Fachlogik, fachliche Exceptions; Abbrechen eines Laufs (`RunCancellationService`); Konfiguration über die API (`ScheduleService`, `TopicService`, `ProviderService`, `ModelService`, `RecipientService`), Änderungen an Topics und Zeitplänen lösen den Reload des Schedulers aus (`ScheduleConfigChangedEvent`) |
 | `provider` | `NewsProvider`, Implementierungen je Anbieter, Registry, `ModelSnapshot` (Modell und Preise für einen Aufruf), `SearchTrace` (Suchbegriffe und Treffer eines Aufrufs zur Diagnose; bei Anthropic aus der vollständigen Antwort in den Spring-AI-Metadaten), `ModelCalls` (Token und Kosten über Aufruf und Reparaturversuche), `JsonModelCall` (Aufruf mit JSON-Vertrag und Reparaturversuch), `ProviderCallLimiter` (Parallelitätsbegrenzung pro Anbieter; die Registry gibt nur begrenzte Provider heraus) |
 | `aggregate` | Aggregator-Aufruf, `DigestAggregate`, Parsing und Validierung der Aggregator-Antwort, Icon-Schlüssel, Speichern des Ergebnisses |
 | `research` | Parsing der Recherche-Antworten, URL-Normalisierung, Prüfung der Meldungen (Zeitraum, URL, Duplikate) |

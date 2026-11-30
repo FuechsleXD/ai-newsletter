@@ -5,6 +5,7 @@ import de.fuechsle.ainewsletter.process.DigestProcessStarter;
 import de.fuechsle.ainewsletter.repository.DigestRunRepository;
 import de.fuechsle.ainewsletter.repository.TopicRepository;
 import de.fuechsle.ainewsletter.service.RunAlreadyActiveException;
+import de.fuechsle.ainewsletter.service.ScheduleConfigChangedEvent;
 import de.fuechsle.ainewsletter.service.TopicNotFoundException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -31,6 +32,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Starts digest runs on the schedules from the database (ADR-019). Topics and schedules are
@@ -86,6 +88,12 @@ public class DigestScheduler {
   public void start() {
     catchUpMissedStarts();
     taskScheduler.scheduleWithFixedDelay(this::reloadSafely, reloadInterval);
+  }
+
+  /** Topics or schedules changed over the API: reload right after the commit (docs/05-api.md). */
+  @TransactionalEventListener(fallbackExecution = true)
+  public void onScheduleConfigChanged(ScheduleConfigChangedEvent event) {
+    reloadSafely();
   }
 
   @PreDestroy
