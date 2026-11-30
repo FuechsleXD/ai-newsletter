@@ -11,12 +11,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.fuechsle.ainewsletter.support.ProcessTestSupport;
+import de.fuechsle.ainewsletter.support.TestTokens;
 import de.fuechsle.ainewsletter.web.RequestIdFilter;
+import jakarta.servlet.Filter;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -29,6 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Runs, manual start and costs over the API, with real runs of the process (fake provider,
  * Gotenberg, Mailpit). Runs that only need a row are inserted with SQL.
  */
+@Import(TestTokens.Decoder.class)
 class RunApiTest extends ProcessTestSupport {
 
   private final JsonMapper json = new JsonMapper();
@@ -40,7 +45,13 @@ class RunApiTest extends ProcessTestSupport {
 
   @BeforeEach
   void setUpMockMvc() {
-    mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(requestIdFilter).build();
+    Filter security = context.getBean("springSecurityFilterChain", Filter.class);
+    mvc =
+        MockMvcBuilders.webAppContextSetup(context)
+            .addFilters(requestIdFilter, security)
+            .defaultRequest(
+                get("/").header(HttpHeaders.AUTHORIZATION, "Bearer " + TestTokens.admin()))
+            .build();
   }
 
   @Test

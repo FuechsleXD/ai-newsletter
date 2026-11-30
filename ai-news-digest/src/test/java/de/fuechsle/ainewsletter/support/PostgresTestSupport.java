@@ -22,7 +22,9 @@ import org.testcontainers.utility.MountableFile;
 @TestPropertySource(
     properties = {
       "camunda.bpm.job-execution.enabled=false",
-      "newsdigest.maintenance.enabled=false"
+      "newsdigest.maintenance.enabled=false",
+      // Several test contexts run side by side; each gets a free management port
+      "management.server.port=0"
     })
 public abstract class PostgresTestSupport {
 

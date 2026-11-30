@@ -3,6 +3,8 @@ package de.fuechsle.ainewsletter.web.budget;
 import de.fuechsle.ainewsletter.cost.BudgetSettingsService;
 import de.fuechsle.ainewsletter.cost.BudgetSettingsService.Settings;
 import de.fuechsle.ainewsletter.cost.BudgetStatus;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Monthly budget of the AI costs and the spending of the current month (docs/05-api.md). */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/budget")
 public class BudgetController {
 
@@ -34,6 +37,7 @@ public class BudgetController {
     return BudgetResponse.from(budget.current());
   }
 
+  @AdminOnly
   @PutMapping
   public BudgetResponse update(@Valid @RequestBody BudgetRequest request) {
     return BudgetResponse.from(budget.update(request.monthlyLimitUsd(), request.warnPercent()));

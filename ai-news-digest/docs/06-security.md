@@ -2,7 +2,7 @@
 
 ## Grundsätze
 - Default deny: alle `/api/**`- und Engine-Endpunkte nur mit Authentifizierung
-- Actuator (Health, Metriken) nur intern erreichbar (eigener Management-Port, nicht über den Reverse Proxy veröffentlicht)
+- Actuator (Health, Metriken) nur intern erreichbar: eigener Management-Port 8081, nur `health` und `info`; Caddy veröffentlicht davon nur `/health` (seit Schritt 20a)
 - Secrets ausschließlich im AWS Secrets Manager (siehe Abschnitt "Secrets")
 
 ## Secrets (AWS Secrets Manager als Key Vault)
@@ -35,19 +35,20 @@ Keycloak ist der Identity Provider. Er verwaltet Benutzer, Passwörter und Rolle
 ### Keycloak
 - Eigener Container auf der EC2 (Version gepinnt), im Produktionsmodus (`start`, nicht `start-dev`), hinter Caddy unter `https://<domain>/auth`
 - Eigene Datenbank `keycloak` in der vorhandenen PostgreSQL-Instanz, eigener DB-Benutzer, im täglichen Backup enthalten
-- Realm `newsdigest` als Code: `infra/keycloak/realm-newsdigest.json` (ohne Benutzer und Secrets), beim Start importiert; Änderungen am Realm nur über diese Datei
+- Realm `newsdigest` als Code: `infra/keycloak/realm-newsdigest.json` (ohne Benutzer und Secrets), beim Start importiert; Änderungen am Realm nur über diese Datei. Die Adressen der UI stehen als Platzhalter darin (`${NEWSDIGEST_UI_URL}`, `${NEWSDIGEST_SWAGGER_REDIRECT_URI}`) und kommen aus der Umgebung des Containers
+- Lokal (seit Schritt 20a): Container in `docker-compose.yml` (Keycloak 26.8.1, `start-dev`, eingebaute Dateidatenbank, Port 8180), der Realm und die Testbenutzer aus `docker/keycloak/newsdigest-users-0.json` (`admin` / `admin-local-only` mit ADMIN, `viewer` / `viewer-local-only` mit VIEWER, nur lokal) werden bei jedem neuen Container importiert. In Produktion gibt es keine Testbenutzer (Schritt 20b)
 - Clients:
   - `newsdigest-ui`: öffentlicher Client, Authorization Code Flow mit PKCE (S256), Redirect-URIs nur die eigene Domain (lokal `http://localhost:5173`)
   - Audience-Mapper, damit Access Tokens `aud = newsdigest-api` enthalten
-- Realm-Rollen `ADMIN` und `VIEWER`; Benutzer lege ich in der Keycloak-Admin-Konsole an
+- Realm-Rollen `ADMIN` und `VIEWER`; Benutzer lege ich in der Keycloak-Admin-Konsole an. Benutzer brauchen eine Mailadresse, sonst verlangt Keycloak beim Login das Vervollständigen des Profils
 - Admin-Konsole nicht öffentlich: Caddy veröffentlicht nur die Pfade für Login und Tokens (`/auth/realms/...`, `/auth/resources/...`); die Konsole erreiche ich per SSM-Portweiterleitung
-- Brute-Force-Schutz an, Passwort-Richtlinie gesetzt, TOTP (Zwei-Faktor) für `ADMIN` Pflicht
+- Brute-Force-Schutz an (5 Fehlversuche, wachsende Sperre bis 15 min), Passwort-Richtlinie (mindestens 12 Zeichen, nicht Benutzername oder Mail, keine der letzten 3), TOTP (Zwei-Faktor) für `ADMIN` Pflicht: in Produktion beim Anlegen als Pflichtaktion "OTP konfigurieren" (Runbook in Schritt 20b)
 - Keycloak-Admin-Zugang und DB-Passwort im AWS Secrets Manager
 
 ### JWT-Prüfung im Backend
-- Spring Security als OAuth2 Resource Server, konfiguriert über `issuer-uri` (Schlüssel per JWKS, automatische Schlüsselrotation)
+- Spring Security als OAuth2 Resource Server (`security.SecurityConfig`): Schlüssel per JWKS (automatische Schlüsselrotation), nur RS256; Issuer, Schlüssel-URL und Audience unter `newsdigest.auth` (Defaults passend zum lokalen Keycloak, `12-defaults.md`). Die Schlüssel werden beim ersten Token geholt; die App startet also auch ohne Keycloak und lehnt Anfragen dann mit 401 ab
 - Geprüft werden: Signatur (RS256), Issuer, Audience `newsdigest-api`, Ablaufzeit (`exp`) und `nbf` mit höchstens 30 s Toleranz
-- Nur Access Tokens werden akzeptiert, keine ID Tokens (Prüfung über `typ`/Audience)
+- Nur Access Tokens werden akzeptiert, keine ID Tokens: Claim `typ` muss `Bearer` sein (`security.KeycloakJwt`)
 - Rollen kommen aus dem Claim `realm_access.roles` und werden auf `ROLE_ADMIN` und `ROLE_VIEWER` abgebildet (eigener `JwtAuthenticationConverter`); unbekannte Rollen werden ignoriert
 - Kein Session-Zustand im Backend (`STATELESS`) für `/api/**`; daher kein CSRF für die API
 - Benutzerkennung für Audit-Felder und Logs: `sub` bzw. `preferred_username`, keine Mailadressen loggen
@@ -70,11 +71,11 @@ Keycloak ist der Identity Provider. Er verwaltet Benutzer, Passwörter und Rolle
 | `VIEWER` | Alles lesen, PDFs und Mail-Vorschau ansehen, Kosten sehen |
 | `ADMIN` | Zusätzlich Konfiguration und Budget ändern, Läufe manuell starten, Engine-UI und Engine-REST |
 
-Prüfung auf Request- und Methoden-Ebene.
+Prüfung auf Request- und Methoden-Ebene: `GET /api/**` für VIEWER und ADMIN, alle anderen Methoden unter `/api/**` nur ADMIN; zusätzlich `@ViewerOrAdmin` an jedem Controller und `@AdminOnly` an jeder ändernden Methode (ein Test prüft, dass keine fehlt). Alles außerhalb von `/api/**` ist gesperrt (Default deny), auch Engine-Pfade; nur im Profil `dev` sind `/dev/**`, Swagger-UI und `/v3/api-docs` ohne Anmeldung erreichbar. 401 und 403 kommen als Problem Details mit `traceId`, wie alle Fehler.
 
 ## Transport und Header
 - HTTPS über den Reverse Proxy (Caddy mit automatischem Let's-Encrypt-Zertifikat); das Backend lauscht nur lokal bzw. im Docker-Netz
-- HSTS, CSP, `X-Content-Type-Options`; Einbettung in Frames überall verboten (`frame-ancestors 'none'`), die Engine-UI öffnet in einem eigenen Tab
+- HSTS, CSP, `X-Content-Type-Options`; Einbettung in Frames überall verboten (`frame-ancestors 'none'`), die Engine-UI öffnet in einem eigenen Tab. Ausnahme: die Mail-Vorschau (`/api/v1/runs/{id}/mail-preview`) hat ihre eigene CSP mit Sandbox und darf in einem Frame der eigenen UI erscheinen (`X-Frame-Options: SAMEORIGIN`)
 - Frontend, API und Engine-UI unter derselben Domain, daher kein CORS
 - CSRF-Schutz überall, wo Cookie-Sessions genutzt werden (z. B. Engine-Webapp)
 - Server nur mit Ports 80/443 öffentlich; kein SSH aus dem Internet (Zugriff über AWS Systems Manager)

@@ -1,6 +1,8 @@
 package de.fuechsle.ainewsletter.web.provider;
 
 import de.fuechsle.ainewsletter.domain.AiProvider;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.ProviderService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
  * value (golden rule 4). Providers are not created over the API, each needs its own code.
  */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/providers")
 public class ProviderController {
 
@@ -46,6 +49,7 @@ public class ProviderController {
     return response(providers.get(id));
   }
 
+  @AdminOnly
   @PutMapping("/{id}")
   public ProviderResponse update(
       @PathVariable long id, @Valid @RequestBody ProviderRequest request) {

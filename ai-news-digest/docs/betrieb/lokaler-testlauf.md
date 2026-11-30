@@ -43,6 +43,8 @@ docker compose exec postgres psql -U postgres -d newsdigest -c "SELECT id, name 
 Invoke-RestMethod -Method Post http://localhost:8080/dev/topics/1/runs
 ```
 
+Der Dev-Endpunkt braucht keine Anmeldung. Für die echte API (`/api/v1/...`, z. B. `POST /api/v1/topics/1/runs`) im Swagger-UI unter http://localhost:8080/swagger-ui.html auf "Authorize" klicken und sich am lokalen Keycloak als `admin` / `admin-local-only` anmelden (Keycloak läuft mit `docker compose up -d`; `KEYCLOAK_ADMIN_PASSWORD` in `.env` setzen, siehe `.env.example`).
+
 Antwort: `runId` und `processInstanceId` (HTTP 202); die Instanz-ID steht auch im Log ("Started process instance ..."). Ein zweiter Start desselben Topics während des Laufs wird mit 409 abgelehnt, ein unbekanntes Topic mit 404.
 
 ## Ergebnis ansehen

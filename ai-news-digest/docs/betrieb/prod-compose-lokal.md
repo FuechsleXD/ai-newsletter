@@ -10,7 +10,7 @@ docker build -t newsdigest:local .
 docker/smoke-test.sh newsdigest:local
 ```
 
-Erwartet: `/health` liefert `{"status":"UP"}`, `/` die Platzhalterseite, `/actuator/env`, `/api/...` und `/dev/...` ebenfalls nur die Platzhalterseite, HTTP leitet auf HTTPS um.
+Erwartet: `/health` liefert `{"status":"UP"}` (Caddy holt ihn vom Management-Port 8081 der App), `/` die Platzhalterseite, `/actuator/env`, `/api/...` und `/dev/...` ebenfalls nur die Platzhalterseite, HTTP leitet auf HTTPS um.
 
 ## Von Hand
 1. Image bauen: `docker build -t newsdigest:local .`

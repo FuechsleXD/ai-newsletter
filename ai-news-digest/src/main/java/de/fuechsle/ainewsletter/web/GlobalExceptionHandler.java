@@ -22,6 +22,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -75,6 +76,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
         .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
         .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Zu viele Läufe", e.getMessage(), request));
+  }
+
+  /** Role check of a controller method ({@code @AdminOnly}); the filter chain answers the rest. */
+  @ExceptionHandler(AccessDeniedException.class)
+  ProblemDetail forbidden(AccessDeniedException e, HttpServletRequest request) {
+    return problem(
+        HttpStatus.FORBIDDEN,
+        "Keine Berechtigung",
+        "Die Rolle reicht für diese Anfrage nicht aus",
+        request);
   }
 
   /** Changed concurrently between loading and saving (version check of JPA). */

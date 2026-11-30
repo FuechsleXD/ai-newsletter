@@ -5,28 +5,33 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import de.fuechsle.ainewsletter.web.RequestIdFilter;
+import jakarta.servlet.Filter;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Base class for tests of the REST API: the whole app with a real PostgreSQL, requests through
- * MockMvc (with the request ID filter). Test data is created with SQL and unique names, because all
- * tests share one database.
+ * MockMvc (with the request ID filter and the security filter chain, as ADMIN by default). Test
+ * data is created with SQL and unique names, because all tests share one database.
  */
 @SpringBootTest
 @RecordApplicationEvents
+@Import(TestTokens.Decoder.class)
 public abstract class ApiTestSupport extends PostgresTestSupport {
 
   // Test prices only, not real provider prices
@@ -44,7 +49,21 @@ public abstract class ApiTestSupport extends PostgresTestSupport {
 
   @BeforeEach
   void setUpMockMvc() {
-    mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(requestIdFilter).build();
+    mvc = mvc(TestTokens.admin());
+  }
+
+  /**
+   * MockMvc with request ID filter and security filter chain, like the real app; every request
+   * carries the token ({@code null}: none).
+   */
+  protected MockMvc mvc(String token) {
+    Filter security = context.getBean("springSecurityFilterChain", Filter.class);
+    DefaultMockMvcBuilder builder =
+        MockMvcBuilders.webAppContextSetup(context).addFilters(requestIdFilter, security);
+    if (token != null) {
+      builder.defaultRequest(get("/").header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+    }
+    return builder.build();
   }
 
   /** Unique suffix for names in one test. */

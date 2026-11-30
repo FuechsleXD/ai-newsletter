@@ -1,6 +1,8 @@
 package de.fuechsle.ainewsletter.web.topic;
 
 import de.fuechsle.ainewsletter.domain.Topic;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.TopicService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Topics with their research models and recipients (docs/05-api.md). */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/topics")
 public class TopicController {
 
@@ -43,6 +46,7 @@ public class TopicController {
     return TopicResponse.from(topics.get(id));
   }
 
+  @AdminOnly
   @PostMapping
   public ResponseEntity<TopicResponse> create(@Valid @RequestBody TopicRequest request) {
     Topic topic = topics.create(request.values());
@@ -50,12 +54,14 @@ public class TopicController {
         .body(TopicResponse.from(topic));
   }
 
+  @AdminOnly
   @PutMapping("/{id}")
   public TopicResponse update(@PathVariable long id, @Valid @RequestBody TopicRequest request) {
     return TopicResponse.from(
         topics.update(id, ApiVersions.required(request.version()), request.values()));
   }
 
+  @AdminOnly
   @PostMapping("/{id}/deactivate")
   public TopicResponse deactivate(@PathVariable long id) {
     return TopicResponse.from(topics.deactivate(id));
@@ -67,6 +73,7 @@ public class TopicController {
   }
 
   /** Replaces the research models of the topic. */
+  @AdminOnly
   @PutMapping("/{id}/models")
   public ModelIds setModels(@PathVariable long id, @Valid @RequestBody ModelIdsRequest request) {
     return new ModelIds(topics.setModels(id, request.modelIds()));
@@ -78,6 +85,7 @@ public class TopicController {
   }
 
   /** Replaces the recipients of the topic. */
+  @AdminOnly
   @PutMapping("/{id}/recipients")
   public RecipientIds setRecipients(
       @PathVariable long id, @Valid @RequestBody RecipientIdsRequest request) {

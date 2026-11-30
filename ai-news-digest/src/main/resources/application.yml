@@ -82,6 +82,10 @@ camunda:
       max-pool-size: 10
 
 management:
+  # Actuator only on an internal port that Caddy does not publish (docs/06-security.md); the
+  # Docker health check and the public /health of Caddy use it inside the Docker network
+  server:
+    port: 8081
   endpoints:
     web:
       exposure:

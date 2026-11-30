@@ -3,6 +3,7 @@ package de.fuechsle.ainewsletter.web.cost;
 import de.fuechsle.ainewsletter.cost.CostReportService;
 import de.fuechsle.ainewsletter.cost.CostReportService.CostRow;
 import de.fuechsle.ainewsletter.cost.CostReportService.Grouping;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.InvalidRequestException;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Cost report by topic, model or month (docs/05-api.md, step 15). */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/costs")
 public class CostController {
 

@@ -1,6 +1,8 @@
 package de.fuechsle.ainewsletter.web.model;
 
 import de.fuechsle.ainewsletter.domain.AiModel;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.ModelService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** AI models with capabilities and prices (docs/05-api.md). */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/models")
 public class ModelController {
 
@@ -46,6 +49,7 @@ public class ModelController {
     return ModelResponse.from(models.get(id));
   }
 
+  @AdminOnly
   @PostMapping
   public ResponseEntity<ModelResponse> create(@Valid @RequestBody ModelRequest request) {
     AiModel model = models.create(request.values());
@@ -53,12 +57,14 @@ public class ModelController {
         .body(ModelResponse.from(model));
   }
 
+  @AdminOnly
   @PutMapping("/{id}")
   public ModelResponse update(@PathVariable long id, @Valid @RequestBody ModelRequest request) {
     return ModelResponse.from(
         models.update(id, ApiVersions.required(request.version()), request.values()));
   }
 
+  @AdminOnly
   @PostMapping("/{id}/deactivate")
   public ModelResponse deactivate(@PathVariable long id) {
     return ModelResponse.from(models.deactivate(id));
