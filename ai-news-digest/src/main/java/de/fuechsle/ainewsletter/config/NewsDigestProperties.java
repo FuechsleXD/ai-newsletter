@@ -44,6 +44,7 @@ public record NewsDigestProperties(
     @Valid @NotNull @DefaultValue Retention retention,
     @Valid @NotNull @DefaultValue Scheduler scheduler,
     @Valid @NotNull @DefaultValue Maintenance maintenance,
+    @Valid @NotNull @DefaultValue Metrics metrics,
     @Valid @NotNull @DefaultValue Api api,
     @Valid @NotNull @DefaultValue Eval eval,
     @Valid @NotNull @DefaultValue Aws aws) {
@@ -82,6 +83,18 @@ public record NewsDigestProperties(
       @DefaultValue("true") boolean enabled,
       @NotNull @DefaultValue("10m") Duration initialDelay,
       @NotNull @DefaultValue("24h") Duration interval) {}
+
+  /**
+   * Metrics export (docs/11-deployment-cicd.md, "Monitoring").
+   *
+   * @param cloudwatchEnabled sends the app metrics to CloudWatch; on in profile {@code prod} only
+   * @param namespace CloudWatch namespace; the instance role may only write to this one
+   * @param step how often the metrics are sent; the last values are sent on shutdown
+   */
+  public record Metrics(
+      @DefaultValue("false") boolean cloudwatchEnabled,
+      @NotBlank @DefaultValue("NewsDigest") String namespace,
+      @NotNull @DefaultValue("1m") Duration step) {}
 
   /** Model and research defaults. */
   public record Ai(

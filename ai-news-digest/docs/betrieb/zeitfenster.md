@@ -16,7 +16,8 @@ Befehle in **Git Bash** im Ordner `ai-news-digest`, mit `AWS_PROFILE=newsdigest`
 | Mo 10:00/11:00 | Wöchentlicher EBS-Snapshot des gestoppten Datenvolumes (09:00 UTC) |
 
 - Ein Lauf, den der Stopp abschneidet, setzt beim nächsten Start fort (die Engine vergibt seine Jobs neu) oder wird vom Wartungsjob nach 3 h abgebrochen (`CANCELLED`, Mail an den Betreiber)
-- Alarm `newsdigest-prod-backup-missing` meldet erst nach 7 Tagen ohne Backup; die Status-Check-Alarme haben bei gestoppter Instanz keine Daten und melden nichts
+- Alarme `newsdigest-prod-backup-missing` und `newsdigest-prod-app-missing` melden erst nach 7 Tagen ohne Backup bzw. ohne Metriken der App; die übrigen Alarme haben bei gestoppter Instanz keine Daten und melden nichts (`alarme.md`)
+- Beim Herunterfahren sendet die App ihre letzten Metriken, bevor sie sich beendet
 - Let's-Encrypt-Zertifikate erneuert Caddy beim Start, wenn sie in weniger als 30 Tagen ablaufen; eine Stunde pro Woche reicht dafür
 
 ## Zeitfenster ändern
@@ -28,7 +29,7 @@ In `infra/terraform/prod.tfvars`, Block `run_window`: `start` und `stop` sind Ev
 - Ändert sich der Zeitplan eines Topics (Tabelle `schedule`), das Fenster mit anpassen
 - Danach `terraform plan` und `terraform apply` wie in `aws-bootstrap.md`
 
-Dauerbetrieb: `run_window` aus `prod.tfvars` entfernen und anwenden. Dann gibt es keine Start-/Stopp-Zeitpläne mehr, der Snapshot wird wieder täglich und der Backup-Alarm meldet nach einem Tag.
+Dauerbetrieb: `run_window` aus `prod.tfvars` entfernen und anwenden. Dann gibt es keine Start-/Stopp-Zeitpläne mehr, der Snapshot wird wieder täglich und Backup- und App-Alarm melden nach einem Tag.
 
 ## Instanz von Hand starten und stoppen
 

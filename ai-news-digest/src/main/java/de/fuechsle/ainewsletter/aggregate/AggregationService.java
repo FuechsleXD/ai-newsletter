@@ -4,6 +4,7 @@ import de.fuechsle.ainewsletter.aggregate.DigestAggregate.Section;
 import de.fuechsle.ainewsletter.aggregate.DigestAggregate.Source;
 import de.fuechsle.ainewsletter.config.NewsDigestProperties;
 import de.fuechsle.ainewsletter.cost.CostCalculator;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.prompt.PromptRenderer;
 import de.fuechsle.ainewsletter.prompt.PromptTemplate;
 import de.fuechsle.ainewsletter.prompt.PromptTemplates;
@@ -49,6 +50,7 @@ public class AggregationService {
   private final IconKeys iconKeys;
   private final CostCalculator costs;
   private final ObjectMapper objectMapper;
+  private final DigestMetrics metrics;
   private final NewsDigestProperties.Ai ai;
   private final NewsDigestProperties.Output output;
 
@@ -61,6 +63,7 @@ public class AggregationService {
       IconKeys iconKeys,
       CostCalculator costs,
       ObjectMapper objectMapper,
+      DigestMetrics metrics,
       NewsDigestProperties properties) {
     this.providers = providers;
     this.templates = templates;
@@ -70,6 +73,7 @@ public class AggregationService {
     this.iconKeys = iconKeys;
     this.costs = costs;
     this.objectMapper = objectMapper;
+    this.metrics = metrics;
     this.ai = properties.ai();
     this.output = properties.output();
   }
@@ -100,6 +104,14 @@ public class AggregationService {
             text -> parser.parse(text, items.keySet(), output.maxTopicCards()));
 
     DigestAggregate aggregate = outcome.succeeded() ? complete(outcome.value(), items) : null;
+    metrics.aiCall(
+        request.model(),
+        DigestMetrics.Phase.AGGREGATE,
+        aggregate != null,
+        calls.duration(),
+        calls.inputTokens(),
+        calls.outputTokens(),
+        calls.cost());
     return new AggregationOutcome(
         aggregate,
         calls.inputTokens(),

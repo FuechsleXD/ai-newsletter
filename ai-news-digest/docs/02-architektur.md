@@ -30,7 +30,7 @@ Hosting ohne Load Balancer, Details in `11-deployment-cicd.md`.
 | `render` | HTML-Mail- und PDF-Erzeugung aus demselben Aggregat (`DigestView`, Thymeleaf-Templates in `templates/pdf/` und `templates/mail/`, Klartext-Teil), Längenbegrenzung (`TextShortener`), Ausgabesprache mit festen Texten und Datumsformat (`DigestLanguage`, `messages/digest*.properties`), Gotenberg-Client; eingebettete Schrift und Icons (`DigestAssets`), Seitenprüfung mit Nachkürzen (`OnePagePdfRenderer`, PDFBox) |
 | `mail` | Mailversand per SMTP über `JavaMailSender` (lokal Mailpit, in AWS SES); ein Code-Pfad für alle Umgebungen; Digest-Versand mit Protokoll je Empfänger, Betreiber-Mail |
 | `storage` | Ablage der PDFs (`DigestStorage`): `LocalDigestStorage` (Default, lokales Verzeichnis) oder `S3DigestStorage` (Profil `prod`), gemeinsame Schlüsselprüfung `StorageKeys` (ADR-015) |
-| `metrics` | Micrometer-Metriken |
+| `metrics` | Micrometer-Metriken (`DigestMetrics`, Gauge offener Incidents `IncidentMetrics`), Export nach CloudWatch im Profil `prod` (`CloudWatchMetricsConfig`) |
 | `repository` | Spring-Data-Repositories |
 | `domain` | JPA-Entities |
 | `migration` | Flyway-Java-Migrationen (offizielle CIB-seven-Skripte im Schema `bpm`, siehe `03-datenmodell.md`) |

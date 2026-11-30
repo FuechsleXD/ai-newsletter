@@ -1,5 +1,5 @@
 # Logs, alarms, snapshots and the cost budget (docs/11-deployment-cicd.md).
-# App metrics and their alarms follow in roadmap step 18.
+# App metrics, their alarms and the SES feedback are in app-monitoring.tf (roadmap step 18).
 
 locals {
   metric_namespace = "NewsDigest"

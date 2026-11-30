@@ -5,6 +5,7 @@ import de.fuechsle.ainewsletter.domain.DigestRun;
 import de.fuechsle.ainewsletter.domain.NewsItem;
 import de.fuechsle.ainewsletter.domain.NewsItemStatus;
 import de.fuechsle.ainewsletter.domain.RunStatus;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.repository.DigestRunRepository;
 import de.fuechsle.ainewsletter.repository.NewsItemRepository;
 import java.time.Duration;
@@ -45,16 +46,19 @@ public class NewsItemChecker {
   private final DigestRunRepository runs;
   private final NewsItemRepository newsItems;
   private final UrlChecker urls;
+  private final DigestMetrics metrics;
   private final int lookbackDays;
 
   public NewsItemChecker(
       DigestRunRepository runs,
       NewsItemRepository newsItems,
       UrlChecker urls,
+      DigestMetrics metrics,
       NewsDigestProperties properties) {
     this.runs = runs;
     this.newsItems = newsItems;
     this.urls = urls;
+    this.metrics = metrics;
     this.lookbackDays = properties.ai().duplicateLookbackDays();
   }
 
@@ -82,6 +86,7 @@ public class NewsItemChecker {
             .map(Map.Entry::getKey)
             .collect(Collectors.toSet());
     markUnreachable(items, unreachable);
+    metrics.newsItems(items.stream().map(NewsItem::getStatus).toList());
 
     NewsCheckSummary summary = NewsCheckSummary.of(items);
     log.info("News items of run {} checked: {}", runId, summary);

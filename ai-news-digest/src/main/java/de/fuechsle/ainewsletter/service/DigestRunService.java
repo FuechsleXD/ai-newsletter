@@ -8,6 +8,7 @@ import de.fuechsle.ainewsletter.domain.ProviderResultStatus;
 import de.fuechsle.ainewsletter.domain.RunStatus;
 import de.fuechsle.ainewsletter.domain.Topic;
 import de.fuechsle.ainewsletter.domain.TopicState;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.repository.DigestRunRepository;
 import de.fuechsle.ainewsletter.repository.NewsItemRepository;
 import de.fuechsle.ainewsletter.repository.ProviderResultRepository;
@@ -15,6 +16,7 @@ import de.fuechsle.ainewsletter.repository.TopicRepository;
 import de.fuechsle.ainewsletter.repository.TopicStateRepository;
 import de.fuechsle.ainewsletter.research.ResearchService;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -34,6 +36,7 @@ public class DigestRunService {
   private final RunPeriodCalculator periods;
   private final ResearchService research;
   private final NewsDigestProperties.Run defaults;
+  private final DigestMetrics metrics;
   private final Clock clock;
 
   public DigestRunService(
@@ -45,6 +48,7 @@ public class DigestRunService {
       RunPeriodCalculator periods,
       ResearchService research,
       NewsDigestProperties properties,
+      DigestMetrics metrics,
       Clock clock) {
     this.topics = topics;
     this.topicStates = topicStates;
@@ -54,6 +58,7 @@ public class DigestRunService {
     this.periods = periods;
     this.research = research;
     this.defaults = properties.run();
+    this.metrics = metrics;
     this.clock = clock;
   }
 
@@ -118,6 +123,10 @@ public class DigestRunService {
       return;
     }
     run.finish(status, clock.instant());
+    metrics.runFinished(
+        run.getTopic().getName(),
+        status,
+        Duration.between(run.getStartedAt(), run.getFinishedAt()));
     if (status == RunStatus.COMPLETED || status == RunStatus.NO_NEWS) {
       TopicState state =
           topicStates

@@ -51,7 +51,8 @@ terraform apply prod.tfplan
 Danach:
 - Mail "AWS Notification - Subscription Confirmation" bestätigen (SNS-Alarme)
 - `terraform output` notieren: Instanz, IP, ECR, Buckets, Rollen
-- Der Alarm `newsdigest-prod-backup-missing` steht bis zum ersten Backup auf ALARM; das ist erwartet
+- Die Alarme `newsdigest-prod-backup-missing` und `newsdigest-prod-app-missing` stehen bis zum ersten Backup bzw. bis die App Metriken sendet auf ALARM; das ist erwartet (`alarme.md`)
+- Bounces und Beschwerden von SES kommen ab jetzt als SNS-Mail an die Alarmadresse (`alarme.md`)
 - Mit `run_window` in `prod.tfvars` läuft die Instanz nur im Zeitfenster (Runbook `zeitfenster.md`); für den Aufbau außerhalb des Fensters die Instanz mit `infra/cd/instance-power.sh start` starten
 
 ## 5. Secret-Werte eintragen

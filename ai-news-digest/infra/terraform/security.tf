@@ -94,7 +94,7 @@ data "aws_iam_policy_document" "server" {
     resources = ["${aws_cloudwatch_log_group.containers.arn}:*"]
   }
   statement {
-    sid       = "BackupMetric"
+    sid       = "Metrics"
     actions   = ["cloudwatch:PutMetricData"]
     resources = ["*"]
     condition {
