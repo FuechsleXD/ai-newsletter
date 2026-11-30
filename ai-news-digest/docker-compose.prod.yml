@@ -18,7 +18,9 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The directory, not the single file: deploy.sh replaces the file (new inode) and then reloads
+      # Caddy; a single-file mount would keep showing the old content
+      - ./docker/caddy:/etc/caddy:ro
       - ./docker/caddy/site:/srv:ro
       - caddy-data:/data
       - caddy-config:/config
