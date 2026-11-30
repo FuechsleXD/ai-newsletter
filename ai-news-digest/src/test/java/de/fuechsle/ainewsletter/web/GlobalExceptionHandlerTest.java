@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.fuechsle.ainewsletter.service.BudgetExceededException;
 import de.fuechsle.ainewsletter.service.InvalidRequestException;
 import de.fuechsle.ainewsletter.service.RateLimitExceededException;
+import de.fuechsle.ainewsletter.service.InvalidRequestException;
 import de.fuechsle.ainewsletter.service.RunAlreadyActiveException;
 import de.fuechsle.ainewsletter.service.TopicNotFoundException;
 import java.net.URI;

@@ -28,6 +28,13 @@
 | `GET /runs/{id}/mail-preview` | HTML-Mail des Laufs, neu gerendert aus dem gespeicherten Aggregat; mit strenger Content-Security-Policy (keine Skripte, keine Anfragen, Sandbox), weil die Texte von KI-Modellen stammen; 404 ohne Digest | VIEWER |
 | `POST /runs/{id}/cancel` | Laufenden Lauf abbrechen: 200 mit dem Lauf; 409 wenn nicht `RUNNING` | ADMIN |
 | `POST /topics/{id}/runs` | Manueller Lauf: 202 mit `runId` und `processInstanceId`. Prüfreihenfolge: 404 unbekanntes Topic, 409 Topic inaktiv, 422 Budget erreicht, 429 Rate-Limit (mit `Retry-After`), 409 Lauf aktiv. Das Rate-Limit zählt alle Läufe des Topics der letzten Stunde, auch geplante, weil der Lauf nicht speichert, wie er gestartet wurde | ADMIN |
+| `GET /costs?from=&to=&groupBy=topic|model|month` | Kostenauswertung | VIEWER |
+| `GET /runs` | Läufe; Filter Topic, Status, Zeitraum | VIEWER |
+| `GET /runs/{id}` | Detail: Ergebnisse je Modell, Meldungen mit Prüfstatus, Tokens, Kosten, Mail-Status, Prompt-Version | VIEWER |
+| `GET /runs/{id}/pdf` | PDF (Stream oder kurzlebige Presigned-URL) | VIEWER |
+| `GET /runs/{id}/mail-preview` | HTML-Mail des Laufs | VIEWER |
+| `POST /runs/{id}/cancel` | Laufenden Lauf abbrechen: 200; 409 wenn nicht `RUNNING` | ADMIN |
+| `POST /topics/{id}/runs` | Manueller Lauf: 202 + Run-ID; 409 wenn Lauf aktiv; 429 bei Rate-Limit; 422 wenn Budget erreicht | ADMIN |
 
 Nur im Profil `dev` (Schritt 9, ohne Rollen, nie in Produktion): `POST /dev/topics/{id}/runs` startet einen Lauf, 202 mit `runId` und `processInstanceId`; 404 bei unbekanntem Topic, 409 bei aktivem Lauf. `POST /dev/runs/{id}/cancel` bricht einen laufenden Lauf ab (Schritt 16), 204; 404 bei unbekanntem Lauf, 409 wenn er nicht mehr läuft.
 
@@ -43,6 +50,7 @@ Nur im Profil `dev` (Schritt 9, ohne Rollen, nie in Produktion): `POST /dev/topi
 - Änderungen an Topics und Zeitplänen stoßen den Scheduler-Reload sofort an
 
 ## Fehlerbehandlung
+
 - Eine Klasse `GlobalExceptionHandler` mit `@RestControllerAdvice`, abgeleitet von `ResponseEntityExceptionHandler` (vollständig seit Schritt 19b)
 - Jede Fehlerantwort ist ein RFC-9457 `ProblemDetail` mit `type`, `title`, `status`, `detail`, `instance`, `traceId`; bei Validierung zusätzlich `errors` (Feld, Meldung)
 - `traceId` ist die Request-ID (`web.RequestIdFilter`): sie steht in jeder Logzeile der Anfrage und im Antwort-Header `X-Request-Id`; eine vom Client geschickte ID wird ignoriert
