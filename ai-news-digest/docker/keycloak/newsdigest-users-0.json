@@ -1,0 +1,37 @@
+{
+  "realm": "newsdigest",
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@example.test",
+      "emailVerified": true,
+      "firstName": "Lokaler",
+      "lastName": "Admin",
+      "enabled": true,
+      "realmRoles": ["ADMIN", "default-roles-newsdigest"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "viewer",
+      "email": "viewer@example.test",
+      "emailVerified": true,
+      "firstName": "Lokaler",
+      "lastName": "Leser",
+      "enabled": true,
+      "realmRoles": ["VIEWER", "default-roles-newsdigest"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "viewer-local-only",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

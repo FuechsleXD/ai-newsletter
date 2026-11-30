@@ -1,5 +1,4 @@
 # Local services for development (docs/11-deployment-cicd.md).
-# Keycloak follows in roadmap step 20.
 # Values come from .env (copy .env.example to .env; .env is not checked in).
 name: ai-news-digest
 
@@ -44,6 +43,25 @@ services:
       - --webhook-disable=true
     ports:
       - "127.0.0.1:3000:3000"
+
+  # Identity provider (ADR-009, docs/06-security.md). Locally in dev mode with its built-in file
+  # database: on every new container the realm and the local test users are imported again.
+  # Admin console: http://localhost:8180 (bootstrap admin from .env). Test users of the realm:
+  # admin / admin-local-only (ADMIN) and viewer / viewer-local-only (VIEWER), local only.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      # Placeholders of the realm file
+      NEWSDIGEST_UI_URL: http://localhost:5173
+      NEWSDIGEST_SWAGGER_REDIRECT_URI: http://localhost:8080/swagger-ui/oauth2-redirect.html
+    ports:
+      - "127.0.0.1:8180:8180"
+    volumes:
+      - ./infra/keycloak/realm-newsdigest.json:/opt/keycloak/data/import/newsdigest-realm.json:ro
+      - ./docker/keycloak/newsdigest-users-0.json:/opt/keycloak/data/import/newsdigest-users-0.json:ro
 
 volumes:
   postgres-data:

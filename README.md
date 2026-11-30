@@ -12,12 +12,13 @@ Proof of concept, running in production on AWS (`eu-central-1`) since November 2
 
 | Done | Planned |
 |---|---|
-| BPMN process with parallel research, checks, aggregation, PDF, mail | More providers and real parallelism (step 13) |
-| Anthropic via Spring AI with web search, cost per call | URL check with SSRF protection, duplicates across runs (14) |
-| Versioned prompts, eval profile with search diagnosis | Budget gateway and cost reports (15) |
-| Docker image, production Compose with Caddy | Scheduler from the database, start/stop of the instance (16) |
-| AWS with Terraform, SES, S3, Secrets Manager, backups | Final infographic design (17), metrics and alarms (18) |
-| CI (tests, coverage, Trivy) and CD (approval, SSM, rollback) | REST API, Keycloak, React UI (19–24) |
+| BPMN process with parallel research, checks, aggregation, PDF, mail | More providers (step 13) |
+| Anthropic via Spring AI with web search, cost per call, monthly budget | Keycloak in production, API published (20b) |
+| URL check with SSRF protection, duplicates across runs | React UI (21–24) |
+| Scheduler from the database, instance runs only in a weekly window | Engine UI with single sign-on (25) |
+| Final infographic design, metrics and CloudWatch alarms | |
+| REST API with OpenAPI, JWT security with Keycloak roles (locally) | |
+| AWS with Terraform, CI (tests, coverage, Trivy) and CD (approval, SSM, rollback) | |
 
 ## Architecture
 
@@ -105,7 +106,8 @@ Details: [process](ai-news-digest/docs/04-prozess-bpmn.md), [architecture and pa
 | AWS | EC2 (Graviton), EBS, S3, SES, Secrets Manager, ECR, Route 53, CloudWatch, SSM |
 | Infrastructure | Terraform with an S3 backend |
 | CI/CD | GitHub Actions: CI, Terraform plan/apply, CD with approval via OIDC |
-| Planned | Keycloak, REST API with springdoc, React + TypeScript + shadcn/ui |
+| API and security | REST API with springdoc, Spring Security resource server, Keycloak |
+| Planned | React + TypeScript + shadcn/ui |
 
 ## Repository layout
 

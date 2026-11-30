@@ -4,6 +4,8 @@ import de.fuechsle.ainewsletter.domain.RunStatus;
 import de.fuechsle.ainewsletter.process.ManualRunService;
 import de.fuechsle.ainewsletter.process.ManualRunService.StartedRun;
 import de.fuechsle.ainewsletter.render.RunDocumentService;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.RunCancellationService;
 import de.fuechsle.ainewsletter.service.RunQueryService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Runs: list, detail, PDF, mail preview, cancel and manual start (docs/05-api.md). */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE)
 public class RunController {
 
@@ -100,6 +103,7 @@ public class RunController {
   }
 
   /** Cancels a running run; 409 if it is no longer running. */
+  @AdminOnly
   @PostMapping("/runs/{id}/cancel")
   public RunResponse cancel(@PathVariable long id) {
     cancellation.cancel(id, CANCEL_REASON);
@@ -107,6 +111,7 @@ public class RunController {
   }
 
   /** Starts a run of the topic now; the run itself goes on in the background. */
+  @AdminOnly
   @PostMapping("/topics/{topicId}/runs")
   @ResponseStatus(HttpStatus.ACCEPTED)
   public StartedRun start(@PathVariable long topicId) {

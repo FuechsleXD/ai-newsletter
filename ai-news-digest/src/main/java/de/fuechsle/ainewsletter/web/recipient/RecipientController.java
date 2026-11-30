@@ -1,6 +1,8 @@
 package de.fuechsle.ainewsletter.web.recipient;
 
 import de.fuechsle.ainewsletter.domain.Recipient;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.RecipientService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Mail recipients (docs/05-api.md); addresses are stored in lower case. */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/recipients")
 public class RecipientController {
 
@@ -44,6 +47,7 @@ public class RecipientController {
     return RecipientResponse.from(recipients.get(id));
   }
 
+  @AdminOnly
   @PostMapping
   public ResponseEntity<RecipientResponse> create(@Valid @RequestBody RecipientRequest request) {
     Recipient recipient = recipients.create(request.email(), request.displayName());
@@ -51,6 +55,7 @@ public class RecipientController {
         .body(RecipientResponse.from(recipient));
   }
 
+  @AdminOnly
   @PutMapping("/{id}")
   public RecipientResponse update(
       @PathVariable long id, @Valid @RequestBody RecipientRequest request) {
@@ -63,6 +68,7 @@ public class RecipientController {
             !Boolean.FALSE.equals(request.active())));
   }
 
+  @AdminOnly
   @PostMapping("/{id}/deactivate")
   public RecipientResponse deactivate(@PathVariable long id) {
     return RecipientResponse.from(recipients.deactivate(id));

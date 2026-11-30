@@ -130,8 +130,30 @@ public record NewsDigestProperties(
     public record Anthropic(@NotBlank @DefaultValue("https://api.anthropic.com") String baseUrl) {}
   }
 
-  /** Token validation defaults (Keycloak). */
-  public record Auth(@NotNull @DefaultValue("30s") Duration clockSkew) {}
+  /**
+   * Token validation (Keycloak, docs/06-security.md). The defaults fit the local Keycloak of
+   * docker-compose.yml; production sets issuer and key URL (roadmap step 20b).
+   *
+   * @param issuer {@code iss} of the access tokens, the public address of the realm
+   * @param jwkSetUri where the app fetches the signing keys; {@code null} derives it from the
+   *     issuer. In production Keycloak is reached inside the Docker network, not via the public
+   *     issuer address
+   * @param audience required {@code aud} of the access tokens
+   * @param clockSkew tolerance for {@code exp} and {@code nbf}
+   */
+  public record Auth(
+      @NotBlank @DefaultValue("http://localhost:8180/realms/newsdigest") String issuer,
+      String jwkSetUri,
+      @NotBlank @DefaultValue("newsdigest-api") String audience,
+      @NotNull @DefaultValue("30s") Duration clockSkew) {
+
+    /** The key URL, by default the certificate endpoint of the realm. */
+    public String effectiveJwkSetUri() {
+      return jwkSetUri == null || jwkSetUri.isBlank()
+          ? issuer + "/protocol/openid-connect/certs"
+          : jwkSetUri;
+    }
+  }
 
   /**
    * Where secrets come from (ADR-015).

@@ -1,6 +1,8 @@
 package de.fuechsle.ainewsletter.web.schedule;
 
 import de.fuechsle.ainewsletter.domain.Schedule;
+import de.fuechsle.ainewsletter.security.AdminOnly;
+import de.fuechsle.ainewsletter.security.ViewerOrAdmin;
 import de.fuechsle.ainewsletter.service.ScheduleService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Schedules (docs/05-api.md); roles follow in roadmap step 20. */
 @RestController
+@ViewerOrAdmin
 @RequestMapping(ApiVersions.BASE + "/schedules")
 public class ScheduleController {
 
@@ -47,6 +50,7 @@ public class ScheduleController {
     return ScheduleResponse.from(schedules.get(id));
   }
 
+  @AdminOnly
   @PostMapping
   public ResponseEntity<ScheduleResponse> create(@Valid @RequestBody ScheduleRequest request) {
     Schedule schedule =
@@ -55,6 +59,7 @@ public class ScheduleController {
         .body(ScheduleResponse.from(schedule));
   }
 
+  @AdminOnly
   @PutMapping("/{id}")
   public ScheduleResponse update(
       @PathVariable long id, @Valid @RequestBody ScheduleRequest request) {
@@ -68,6 +73,7 @@ public class ScheduleController {
   }
 
   /** Deletes a schedule that no topic uses; otherwise 409. */
+  @AdminOnly
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable long id) {

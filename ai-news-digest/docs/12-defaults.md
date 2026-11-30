@@ -35,7 +35,13 @@ Alle Werte stehen im Code an EINER Stelle (`@ConfigurationProperties`-Record `Ne
 |---|---|
 | Lebensdauer Access Token | 5 min |
 | Lebensdauer Keycloak-Sitzung (Leerlauf / maximal) | 30 min / 10 h |
-| Toleranz Uhrzeitabweichung bei der Prüfung | 30 s |
+| Toleranz Uhrzeitabweichung bei der Prüfung | 30 s (`newsdigest.auth.clock-skew`) |
+| Issuer | `http://localhost:8180/realms/newsdigest` (`newsdigest.auth.issuer`; Produktion in Schritt 20b) |
+| Schlüssel-URL (JWKS) | aus dem Issuer abgeleitet (`newsdigest.auth.jwk-set-uri`) |
+| Audience | `newsdigest-api` (`newsdigest.auth.audience`) |
+| Brute-Force-Schutz | 5 Fehlversuche, Sperre ab 1 min wachsend bis 15 min |
+| Passwort-Richtlinie | mindestens 12 Zeichen, nicht Benutzername oder Mail, keine der letzten 3 |
+| Actuator | Management-Port 8081, nur `health` und `info` |
 
 ## Secrets
 | Einstellung | Default |

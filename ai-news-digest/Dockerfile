@@ -35,7 +35,7 @@ EXPOSE 8080
 
 # Internal actuator only; Caddy publishes /health to the outside
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
-  CMD wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1
+  CMD wget -q -O /dev/null http://localhost:8081/actuator/health || exit 1
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", \
   "org.springframework.boot.loader.launch.JarLauncher"]
