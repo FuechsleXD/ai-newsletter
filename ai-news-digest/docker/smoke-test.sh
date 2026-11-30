@@ -23,14 +23,17 @@ SPRING_MAIL_USERNAME=smoke
 SPRING_MAIL_PASSWORD=smoke-only
 NEWSDIGEST_MAIL_FROM=digest@example.test
 NEWSDIGEST_MAIL_OPERATOR=operator@example.test
+KEYCLOAK_DB_PASSWORD=smokeonly
+KEYCLOAK_ADMIN_PASSWORD=smokeonly
 EOF
 
 compose() { docker compose -p "$project" -f docker-compose.prod.yml --env-file "$env_file" "$@"; }
 
 compose config --quiet
-if ! compose up -d --wait --wait-timeout 240; then
+# Keycloak builds its configuration on the first start, that takes a while
+if ! compose up -d --wait --wait-timeout 420; then
   compose ps
-  compose logs --tail 80 app
+  compose logs --tail 80 app keycloak
   exit 1
 fi
 
@@ -54,7 +57,14 @@ expect "Placeholder page" 200 / "AI News Digest"
 # Not published: unknown paths get the placeholder page, never the app
 expect "Actuator not public" 200 /actuator/env "Diese Seite befindet sich im Aufbau"
 expect "Dev endpoint not public" 200 /dev/topics/1/runs "Diese Seite befindet sich im Aufbau"
-expect "API not public" 200 /api/topics "Diese Seite befindet sich im Aufbau"
+# API only with a token (roadmap 20)
+expect "API needs a token" 401 /api/v1/topics '"title":"Nicht angemeldet"'
+expect "Engine not public" 200 /engine-rest/process-definition "Diese Seite befindet sich im Aufbau"
+# Realm with the public issuer; admin console and master realm stay internal
+expect "Realm" 200 /auth/realms/newsdigest/.well-known/openid-configuration \
+  '"issuer":"https://localhost/auth/realms/newsdigest"'
+expect "Admin console not public" 404 /auth/admin/
+expect "Master realm not public" 404 /auth/realms/master/.well-known/openid-configuration
 
 http_status="$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)"
 if [[ "$http_status" == "308" || "$http_status" == "301" ]]; then
@@ -65,7 +75,7 @@ else
 fi
 
 if ((failures > 0)); then
-  compose logs --tail 80 app caddy
+  compose logs --tail 80 app caddy keycloak
   exit 1
 fi
 echo "Smoke test passed"

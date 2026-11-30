@@ -4,7 +4,8 @@
 # 1. Fetches the deploy files of the release from S3 (upload-deploy-files.sh): releases/<tag>/,
 #    otherwise current/
 # 2. Reads the start secrets from AWS Secrets Manager into an env file in /run (memory only,
-#    never on disk) and starts docker-compose.prod.yml with the AWS override
+#    never on disk), creates the Keycloak database if needed and starts docker-compose.prod.yml
+#    with the AWS override
 # 3. Installs the backup timer (after boot and daily) and the backup before shutdown
 # Non-secret settings come from /etc/newsdigest/deploy.env (written by the Terraform user data).
 set -euo pipefail
@@ -42,6 +43,8 @@ migration_password="$(secret db/migration)"
 app_password="$(secret db/app)"
 operator="$(secret mail/operator)"
 smtp="$(secret mail/smtp)"
+keycloak_db_password="$(secret keycloak/db)"
+keycloak_admin_password="$(secret keycloak/admin)"
 smtp_username="$(jq -er '.username' <<<"$smtp")"
 smtp_password="$(jq -er '.password' <<<"$smtp")"
 install -d -m 0700 "$env_dir"
@@ -61,8 +64,10 @@ SPRING_MAIL_USERNAME=$smtp_username
 SPRING_MAIL_PASSWORD=$smtp_password
 NEWSDIGEST_MAIL_FROM=digest@$DOMAIN
 NEWSDIGEST_MAIL_OPERATOR=$operator
+KEYCLOAK_DB_PASSWORD=$keycloak_db_password
+KEYCLOAK_ADMIN_PASSWORD=$keycloak_admin_password
 EOF
-unset postgres_password migration_password app_password operator smtp smtp_username smtp_password
+unset postgres_password migration_password app_password operator smtp smtp_username smtp_password   keycloak_db_password keycloak_admin_password
 
 echo "Logging in to ECR"
 aws ecr get-login-password | docker login --username AWS --password-stdin \
@@ -73,6 +78,10 @@ compose() {
   docker compose -f docker-compose.prod.yml -f docker-compose.aws.yml --env-file "$env_file" "$@"
 }
 compose pull --quiet
+# Keycloak needs its database before it starts; the existing volume never runs the init scripts
+# again, so the script runs here (idempotent, also applies a rotated password)
+compose up -d --wait --wait-timeout 120 postgres
+compose exec -T postgres sh /docker-entrypoint-initdb.d/02-create-keycloak-db.sh
 # Stops the old app container before the new one starts: never two schedulers (docs/11)
 compose up -d --wait --wait-timeout 300 --remove-orphans
 

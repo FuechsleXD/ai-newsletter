@@ -12,6 +12,8 @@
 | `newsdigest/prod/db/app` | DB-Benutzer der App (nur Datenzugriff) |
 | `newsdigest/prod/db/migration` | DB-Benutzer für Flyway (Eigentümer der Schemas) |
 | `newsdigest/prod/mail/smtp` | SES-SMTP-Zugangsdaten |
+| `newsdigest/prod/keycloak/db` | DB-Benutzer `keycloak` |
+| `newsdigest/prod/keycloak/admin` | Temporärer Admin der Keycloak-Konsole (nur für die Einrichtung) |
 
 Regeln:
 - Model- bzw. API-Keys liegen NIE in Code, Repo, `application.yml`, Umgebungsvariablen des Images, Datenbank, Logs oder API-Antworten
@@ -33,17 +35,17 @@ Regeln:
 Keycloak ist der Identity Provider. Er verwaltet Benutzer, Passwörter und Rollen und stellt die JWTs aus. Das Backend stellt selbst keine Tokens aus und speichert keine Passwörter; es prüft nur.
 
 ### Keycloak
-- Eigener Container auf der EC2 (Version gepinnt), im Produktionsmodus (`start`, nicht `start-dev`), hinter Caddy unter `https://<domain>/auth`
+- Eigener Container auf der EC2 (Version gepinnt, 26.8.1), im Produktionsmodus (`start`, nicht `start-dev`), hinter Caddy unter `https://<domain>/auth` (seit Schritt 20b; Runbook `docs/betrieb/keycloak.md`)
 - Eigene Datenbank `keycloak` in der vorhandenen PostgreSQL-Instanz, eigener DB-Benutzer, im täglichen Backup enthalten
-- Realm `newsdigest` als Code: `infra/keycloak/realm-newsdigest.json` (ohne Benutzer und Secrets), beim Start importiert; Änderungen am Realm nur über diese Datei. Die Adressen der UI stehen als Platzhalter darin (`${NEWSDIGEST_UI_URL}`, `${NEWSDIGEST_SWAGGER_REDIRECT_URI}`) und kommen aus der Umgebung des Containers
+- Realm `newsdigest` als Code: `infra/keycloak/realm-newsdigest.json` (ohne Benutzer und Secrets), beim Start importiert, aber nur wenn der Realm noch nicht existiert; spätere Änderungen an der Datei übernehme ich in Produktion von Hand (Runbook `keycloak.md`, "Realm ändern"). Änderungen am Realm nur über diese Datei. Die Adressen der UI stehen als Platzhalter darin (`${NEWSDIGEST_UI_URL}`, `${NEWSDIGEST_SWAGGER_REDIRECT_URI}`) und kommen aus der Umgebung des Containers
 - Lokal (seit Schritt 20a): Container in `docker-compose.yml` (Keycloak 26.8.1, `start-dev`, eingebaute Dateidatenbank, Port 8180), der Realm und die Testbenutzer aus `docker/keycloak/newsdigest-users-0.json` (`admin` / `admin-local-only` mit ADMIN, `viewer` / `viewer-local-only` mit VIEWER, nur lokal) werden bei jedem neuen Container importiert. In Produktion gibt es keine Testbenutzer (Schritt 20b)
 - Clients:
   - `newsdigest-ui`: öffentlicher Client, Authorization Code Flow mit PKCE (S256), Redirect-URIs nur die eigene Domain (lokal `http://localhost:5173`)
   - Audience-Mapper, damit Access Tokens `aud = newsdigest-api` enthalten
-- Realm-Rollen `ADMIN` und `VIEWER`; Benutzer lege ich in der Keycloak-Admin-Konsole an. Benutzer brauchen eine Mailadresse, sonst verlangt Keycloak beim Login das Vervollständigen des Profils
-- Admin-Konsole nicht öffentlich: Caddy veröffentlicht nur die Pfade für Login und Tokens (`/auth/realms/...`, `/auth/resources/...`); die Konsole erreiche ich per SSM-Portweiterleitung
-- Brute-Force-Schutz an (5 Fehlversuche, wachsende Sperre bis 15 min), Passwort-Richtlinie (mindestens 12 Zeichen, nicht Benutzername oder Mail, keine der letzten 3), TOTP (Zwei-Faktor) für `ADMIN` Pflicht: in Produktion beim Anlegen als Pflichtaktion "OTP konfigurieren" (Runbook in Schritt 20b)
-- Keycloak-Admin-Zugang und DB-Passwort im AWS Secrets Manager
+- Realm-Rollen `ADMIN` und `VIEWER`; Benutzer lege ich in der Keycloak-Admin-Konsole an. Benutzer brauchen Mailadresse, Vor- und Nachname, sonst verlangt Keycloak beim Login erst das Vervollständigen des Profils
+- Admin-Konsole nicht öffentlich: Caddy veröffentlicht nur die Pfade des Realms `newsdigest` (`/auth/realms/newsdigest/...`, `/auth/resources/...`), alles andere unter `/auth` (Konsole, Master-Realm) ist 404; die Konsole erreiche ich per SSM-Portweiterleitung auf `127.0.0.1:8180` der Instanz (`KC_HOSTNAME_ADMIN`)
+- Brute-Force-Schutz an (5 Fehlversuche, wachsende Sperre bis 15 min), Passwort-Richtlinie (mindestens 12 Zeichen, nicht Benutzername oder Mail, keine der letzten 3), TOTP (Zwei-Faktor) für `ADMIN` Pflicht: in Produktion beim Anlegen als Pflichtaktion "Configure OTP" (Runbook `keycloak.md`)
+- Keycloak-Admin-Zugang und DB-Passwort im AWS Secrets Manager (`newsdigest/prod/keycloak/admin`, `newsdigest/prod/keycloak/db`); der temporäre Konsolen-Admin `temp-admin` wird nach dem Anlegen eines eigenen Admins gelöscht
 
 ### JWT-Prüfung im Backend
 - Spring Security als OAuth2 Resource Server (`security.SecurityConfig`): Schlüssel per JWKS (automatische Schlüsselrotation), nur RS256; Issuer, Schlüssel-URL und Audience unter `newsdigest.auth` (Defaults passend zum lokalen Keycloak, `12-defaults.md`). Die Schlüssel werden beim ersten Token geholt; die App startet also auch ohne Keycloak und lehnt Anfragen dann mit 401 ab

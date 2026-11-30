@@ -1,13 +1,13 @@
 # Production services on the EC2 instance (docs/11-deployment-cicd.md, ADR-005).
-# Keycloak, the backup job and the CloudWatch log driver follow in roadmap step 11.
+# The CloudWatch log driver is added on the server only (docker-compose.aws.yml).
 # Values come from an env file that is never checked in (template: .env.prod.example):
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
 # Locally: docs/betrieb/prod-compose-lokal.md
 name: ai-news-digest-prod
 
 services:
-  # Only public service: HTTPS with automatic certificate for DOMAIN. Until the security step (20)
-  # it publishes a placeholder page and the health check only.
+  # Only public service: HTTPS with automatic certificate for DOMAIN. Publishes the API, the login
+  # paths of Keycloak, the health check and (until the UI exists) a placeholder page.
   caddy:
     image: caddy:2.11.9-alpine
     restart: unless-stopped
@@ -30,6 +30,9 @@ services:
   app:
     image: ${APP_IMAGE:?set APP_IMAGE to an image with a fixed tag (Git SHA), never latest}
     restart: unless-stopped
+    # Limit, so that the JVM (MaxRAMPercentage=75) leaves room for Keycloak, PostgreSQL and
+    # Gotenberg on the instance (4 GB)
+    mem_limit: 1536m
     # Graceful stop: running jobs may finish before the container is killed (docs/11)
     stop_grace_period: 60s
     environment:
@@ -48,6 +51,9 @@ services:
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:?set SPRING_MAIL_PASSWORD}
       NEWSDIGEST_MAIL_FROM: ${NEWSDIGEST_MAIL_FROM:?set NEWSDIGEST_MAIL_FROM}
       NEWSDIGEST_MAIL_OPERATOR: ${NEWSDIGEST_MAIL_OPERATOR:?set NEWSDIGEST_MAIL_OPERATOR}
+      # Tokens are issued for the public address; the keys come over the Docker network
+      NEWSDIGEST_AUTH_ISSUER: https://${DOMAIN}/auth/realms/newsdigest
+      NEWSDIGEST_AUTH_JWKSETURI: http://keycloak:8080/auth/realms/newsdigest/protocol/openid-connect/certs
     # edge: reachable by Caddy and outbound internet (AI providers, mail);
     # backend: database and Gotenberg
     networks: [edge, backend]
@@ -66,6 +72,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?set DB_MIGRATION_PASSWORD}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD}
+      # Database and user of Keycloak (02-create-keycloak-db.sh, also run by deploy.sh)
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -75,6 +83,57 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Identity provider (ADR-009, docs/06-security.md, runbook docs/betrieb/keycloak.md): production
+  # mode behind Caddy under /auth, own database "keycloak". The realm is imported only if it does
+  # not exist yet. The admin console is reachable only on the instance (127.0.0.1:8180, via an SSM
+  # port forward), never through Caddy.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    mem_limit: 768m
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD}
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME: https://${DOMAIN}/auth
+      KC_HOSTNAME_ADMIN: http://localhost:8180/auth
+      # Caddy terminates HTTPS and sets X-Forwarded-*; only Caddy and the instance reach Keycloak
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # Temporary admin of the master realm, only for setting up the first real admin (runbook)
+      KC_BOOTSTRAP_ADMIN_USERNAME: temp-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=70
+      # Placeholders of the realm file
+      NEWSDIGEST_UI_URL: https://${DOMAIN}
+      NEWSDIGEST_SWAGGER_REDIRECT_URI: https://${DOMAIN}/
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./infra/keycloak/realm-newsdigest.json:/opt/keycloak/data/import/newsdigest-realm.json:ro
+    networks: [edge, backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Healthy only once the realm answers: the readiness endpoint of the management port reports UP
+    # while Keycloak is still bootstrapping (schema, realm import) and answers requests with 503.
+    # The image has neither curl nor wget, so bash sends the request.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /auth/realms/newsdigest/.well-known/openid-configuration HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"issuer"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
 
   # Renders the PDF (ADR-008); same restrictions as locally, no internet access (backend network)
   gotenberg:

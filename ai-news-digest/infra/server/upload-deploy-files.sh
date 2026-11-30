@@ -18,7 +18,7 @@ trap 'rm -rf "$staging"' EXIT
 mkdir -p "$staging/docker" "$staging/infra"
 cp docker-compose.prod.yml docker-compose.aws.yml "$staging/"
 cp -r docker/caddy docker/postgres "$staging/docker/"
-cp -r infra/server "$staging/infra/"
+cp -r infra/server infra/keycloak "$staging/infra/"
 
 # Git Bash on Windows: the AWS CLI is a Windows program and needs a Windows path
 # (MSYS_NO_PATHCONV=1 switches off the automatic conversion)

@@ -48,7 +48,7 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 - [x] 19a. REST-API Teil 1: `GlobalExceptionHandler` mit `traceId` und Feldfehlern, Request-ID im Log, OpenAPI (springdoc, Swagger-UI nur `dev`), Konfiguration über `/api/v1`: Zeitpläne mit Vorschau, Topics mit Modellen und Empfängern, Anbieter, Modelle, Empfänger, Budget; Optimistic Locking, Pagination, Reload des Schedulers nach Änderungen
 - [x] 19b. REST-API Teil 2: Läufe (Liste, Detail, PDF, Mail-Vorschau mit CSP, Abbrechen), manueller Lauf mit 404/409/422/429 (`Retry-After`), Kostenauswertung
 - [x] 20a. Security im Backend und Keycloak lokal: Resource Server mit JWT-Prüfung (Issuer, Audience, `typ`, Zeit), Rollen ADMIN/VIEWER auf Request- und Methoden-Ebene, Default deny (auch Engine-Pfade), 401/403 als Problem Details, Header, Actuator auf internem Port 8081, Realm-Datei mit Client `newsdigest-ui` (PKCE) und Audience-Mapper, lokale Testbenutzer, Swagger-UI mit Login (nur `dev`), Security-Tests mit selbst signierten Tokens
-- [ ] 20b. Keycloak in Produktion (Container, Datenbank, Secrets, Backup, Admin-Konsole nur per SSM), Caddy gibt `/api` und die Login-Pfade frei, Runbook erster Admin mit TOTP
+- [x] 20b. Keycloak in Produktion (Container, Datenbank, Secrets, Backup, Admin-Konsole nur per SSM), Caddy gibt `/api` und die Login-Pfade frei, Runbook erster Admin mit TOTP (`docs/betrieb/keycloak.md`); Speichergrenzen für App und Keycloak, Smoke-Tests erweitert
 
 ## Phase 6 – Frontend
 - [ ] 21. UI-Design in `08-ui-design.md` ausgefüllt (durch mich)
