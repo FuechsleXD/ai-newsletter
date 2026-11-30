@@ -120,14 +120,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    # The image has neither curl nor wget; bash reads the readiness of the management port
+    # Healthy only once the realm answers: the readiness endpoint of the management port reports UP
+    # while Keycloak is still bootstrapping (schema, realm import) and answers requests with 503.
+    # The image has neither curl nor wget, so bash sends the request.
     healthcheck:
       test:
         - CMD-SHELL
         - >-
-          exec 3<>/dev/tcp/127.0.0.1/9000 &&
-          printf 'GET /auth/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
-          grep -q '"UP"' <&3
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /auth/realms/newsdigest/.well-known/openid-configuration HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"issuer"' <&3
       interval: 10s
       timeout: 5s
       retries: 30
