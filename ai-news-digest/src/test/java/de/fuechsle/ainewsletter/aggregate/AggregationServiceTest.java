@@ -7,6 +7,7 @@ import de.fuechsle.ainewsletter.aggregate.DigestAggregate.Source;
 import de.fuechsle.ainewsletter.config.NewsDigestProperties;
 import de.fuechsle.ainewsletter.cost.CostCalculator;
 import de.fuechsle.ainewsletter.cost.ModelPrices;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.prompt.PromptRenderer;
 import de.fuechsle.ainewsletter.prompt.PromptTemplates;
 import de.fuechsle.ainewsletter.provider.JsonModelCall;
@@ -18,6 +19,7 @@ import de.fuechsle.ainewsletter.provider.ProviderException;
 import de.fuechsle.ainewsletter.support.Fixtures;
 import de.fuechsle.ainewsletter.support.ScriptedProvider;
 import de.fuechsle.ainewsletter.support.TestProperties;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -50,6 +52,7 @@ class AggregationServiceTest {
               List.of("Modell B")));
 
   private final ScriptedProvider provider = new ScriptedProvider();
+  private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
   @Test
   void validAnswerGetsSourcesAndModelsFromTheCheckedItems() {
@@ -72,6 +75,13 @@ class AggregationServiceTest {
     assertThat(outcome.costUsd()).isEqualByComparingTo("0.030");
     assertThat(outcome.inputTokens()).isEqualTo(5_000);
     assertThat(outcome.duration()).isEqualTo(Duration.ofSeconds(3));
+    assertThat(
+            meters
+                .get(DigestMetrics.AI_CALL_DURATION)
+                .tags("phase", "aggregate", "outcome", "success")
+                .timer()
+                .totalTime(java.util.concurrent.TimeUnit.SECONDS))
+        .isEqualTo(3);
   }
 
   @Test
@@ -136,6 +146,14 @@ class AggregationServiceTest {
     assertThat(outcome.aggregate()).isNull();
     assertThat(outcome.errorMessage()).startsWith("Antwort ist kein gültiges JSON: No section");
     assertThat(outcome.costUsd()).isEqualByComparingTo("0.060");
+    assertThat(
+            meters
+                .get(DigestMetrics.AI_CALL_DURATION)
+                .tags("phase", "aggregate", "outcome", "failure")
+                .timer()
+                .count())
+        .isEqualTo(1);
+    assertThat(meters.get(DigestMetrics.AI_COST).counter().count()).isEqualTo(0.06);
   }
 
   @Test
@@ -221,6 +239,7 @@ class AggregationServiceTest {
         iconKeys,
         new CostCalculator(),
         mapper,
+        new DigestMetrics(meters),
         properties);
   }
 

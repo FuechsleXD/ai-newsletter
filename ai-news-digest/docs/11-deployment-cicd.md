@@ -22,7 +22,7 @@
 - Solange die Security (Roadmap Schritt 20) nicht umgesetzt ist, veröffentlicht Caddy nur eine statische Platzhalterseite und den Health-Check; API, Engine-UI und Dev-Endpunkte sind von außen nicht erreichbar
 - Container-Logs gehen per Docker-Log-Treiber `awslogs` nach CloudWatch (Aufbewahrung siehe Defaults)
 - Betriebssystem-Updates der Instanz über AWS Systems Manager Patch Manager (wöchentliches Wartungsfenster)
-- SES: Bounces und Beschwerden werden per SNS an den Betreiber gemeldet; betroffene Empfänger deaktiviere ich manuell
+- SES: Bounces und Beschwerden werden per SNS (Topic der Alarme) an den Betreiber gemeldet, die Weiterleitung per Mail ist aus; betroffene Empfänger deaktiviere ich manuell (Runbook `docs/betrieb/alarme.md`)
 
 ## Datenbank-Backups
 - Täglich `pg_dump` (beide Schemas) per Zeitplan auf der Instanz, verschlüsselt nach S3; Aufbewahrung 30 Tage über eine S3-Lifecycle-Regel
@@ -96,23 +96,34 @@ Stand nach Roadmap-Schritt 12: `cd.yml` startet nach grüner CI eines Pushes auf
 Ein minimales Deployment (App startet, HTTPS, DB, Health) wird direkt nach dem ersten Durchstich eingerichtet, nicht erst am Ende (siehe `13-roadmap.md`).
 
 ## Monitoring
-Metriken mit Micrometer, Export nach CloudWatch:
+Metriken mit Micrometer (`metrics.DigestMetrics`), Export nach CloudWatch nur im Profil `prod` (`metrics.CloudWatchMetricsConfig`, `micrometer-registry-cloudwatch2`; Spring Boot 4 hat dafür keine Auto-Konfiguration):
+- Namespace `NewsDigest`, jede Minute und beim Herunterfahren; die Instanzrolle darf nur in diesen Namespace schreiben
+- Nur die App-Metriken unten (Präfixe `digest.`, `ai.`, `news.`, `mail.`, `budget.`, `bpm.`), keine JVM-, HTTP- oder Pool-Metriken, weil CloudWatch jede Metrik berechnet
+- Namen in CloudWatch: Zähler `<name>.count`, Gauges `<name>.value`, Timer `<name>.count`, `.sum`, `.avg`, `.max`; Tags werden Dimensionen
+- Kosten: CloudWatch rechnet eigene Metriken nach Stunden mit Daten ab; mit Zeitfenster deutlich unter 1 USD im Monat
+
 | Metrik | Art | Tags |
 |---|---|---|
-| `digest.run` | Zähler | topic, status |
+| `digest.run` | Zähler | topic, status (auch `CANCELLED`); nach dem Commit gezählt |
 | `digest.run.skipped` | Zähler | topic, reason (`already_running`); seit Schritt 16 |
 | `digest.run.duration` | Timer | topic |
-| `ai.call.duration` | Timer | provider, model, phase (research/aggregate), outcome |
+| `ai.call.duration` | Timer | provider, model, phase (research/aggregate), outcome (success/failure); alle Aufrufe einer Aufgabe inklusive Reparatur |
 | `ai.tokens` | Zähler | provider, model, direction (input/output) |
 | `ai.cost.usd` | Zähler | provider, model |
-| `news.items` | Zähler | status (VALID, UNREACHABLE, ...) |
-| `mail.delivery` | Zähler | outcome |
-| `bpm.incidents.open` | Gauge | – |
+| `news.items` | Zähler | status (VALID, UNREACHABLE, ...) nach der Prüfung |
+| `mail.delivery` | Zähler | outcome (sent/failed), je Versuch und Empfänger |
+| `budget.warning` | Zähler | –; seit Schritt 18, einmal im Monat beim Erreichen der Warnschwelle |
+| `bpm.incidents.open` | Gauge | –; offene Incidents, beim Senden abgefragt |
 
-Alarme (CloudWatch, Benachrichtigung per Mail über SNS):
-- Offener Incident in der Engine
-- Lauf mit Status `FAILED`
-- Budget-Warnschwelle erreicht
-- App nicht erreichbar (Health-Check)
+Alarme (CloudWatch, `infra/terraform/app-monitoring.tf`, Benachrichtigung per Mail über SNS; Vorgehen je Alarm im Runbook `docs/betrieb/alarme.md`):
+| Alarm | Regel |
+|---|---|
+| `incident-open` | `bpm.incidents.open.value` mindestens 1 (5 min); meldet auch, wenn er wieder OK ist |
+| `run-failed` | ein Lauf mit Status `FAILED` in 5 min, über alle Topics per Metrics-Insights-Abfrage auf `digest.run.count` |
+| `budget-warning` | `budget.warning.count` mindestens 1 (5 min) |
+| `app-missing` | die App hat 7 Tage (ohne Zeitfenster 1 Tag) keine Metriken gesendet (das Incident-Gauge dient als Lebenszeichen) |
+
+- Fehlende Daten sind außer bei `app-missing` kein Alarm, weil die Instanz die meiste Zeit gestoppt ist
+- Statt eines Health-Checks von außen (Route 53), der bei jedem Stopp der Instanz alarmieren würde, gibt es `app-missing` und die Status-Check-Alarme der Instanz (ADR-019, Nachtrag 2)
 
 Hinweis: Die Fehler-Mail aus dem Prozess ersetzt keinen Alarm, weil sie selbst fehlschlagen kann.

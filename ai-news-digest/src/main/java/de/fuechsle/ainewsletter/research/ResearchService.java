@@ -3,6 +3,7 @@ package de.fuechsle.ainewsletter.research;
 import de.fuechsle.ainewsletter.config.NewsDigestProperties;
 import de.fuechsle.ainewsletter.cost.CostCalculator;
 import de.fuechsle.ainewsletter.domain.ProviderResultStatus;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.prompt.PromptRenderer;
 import de.fuechsle.ainewsletter.prompt.PromptTemplate;
 import de.fuechsle.ainewsletter.prompt.PromptTemplates;
@@ -43,6 +44,7 @@ public class ResearchService {
   private final JsonModelCall jsonCall;
   private final ResearchResponseParser parser;
   private final CostCalculator costs;
+  private final DigestMetrics metrics;
   private final NewsDigestProperties.Ai ai;
   private final Locale language;
 
@@ -53,6 +55,7 @@ public class ResearchService {
       JsonModelCall jsonCall,
       ResearchResponseParser parser,
       CostCalculator costs,
+      DigestMetrics metrics,
       NewsDigestProperties properties) {
     this.providers = providers;
     this.templates = templates;
@@ -60,6 +63,7 @@ public class ResearchService {
     this.jsonCall = jsonCall;
     this.parser = parser;
     this.costs = costs;
+    this.metrics = metrics;
     this.ai = properties.ai();
     this.language = properties.output().language();
   }
@@ -91,6 +95,7 @@ public class ResearchService {
         jsonCall.call(
             calls, invocation, template, text -> parser.parse(text, ai.maxItemsPerModel()));
 
+    record(calls, outcome.succeeded());
     if (!outcome.succeeded()) {
       return result(calls, ProviderResultStatus.FAILED, List.of(), outcome.errorMessage());
     }
@@ -117,6 +122,17 @@ public class ResearchService {
         "timezone", request.timezone().getId(),
         "maxItems", Integer.toString(ai.maxItemsPerModel()),
         "language", language.getDisplayLanguage(Locale.ENGLISH));
+  }
+
+  private void record(ModelCalls calls, boolean succeeded) {
+    metrics.aiCall(
+        calls.model(),
+        DigestMetrics.Phase.RESEARCH,
+        succeeded,
+        calls.duration(),
+        calls.inputTokens(),
+        calls.outputTokens(),
+        calls.cost());
   }
 
   private static ResearchResult result(

@@ -12,8 +12,10 @@ import static org.mockito.Mockito.when;
 
 import de.fuechsle.ainewsletter.cost.CostReportService.CostRow;
 import de.fuechsle.ainewsletter.mail.MailService;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.support.PostgresTestSupport;
 import de.fuechsle.ainewsletter.support.TestProperties;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -32,8 +34,17 @@ class BudgetWarningServiceTest {
   private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
   private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
 
+  private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
   private final BudgetWarningService service =
-      new BudgetWarningService(budget, report, mail, jdbc, transactions, TestProperties.defaults());
+      new BudgetWarningService(
+          budget,
+          report,
+          mail,
+          new DigestMetrics(meters),
+          jdbc,
+          transactions,
+          TestProperties.defaults());
 
   @Test
   void belowTheThresholdNothingHappens() {
@@ -52,6 +63,7 @@ class BudgetWarningServiceTest {
         .thenReturn(List.of(row("AI for Java", "6.50", "0.40", 5)));
 
     assertThat(service.warnIfNeeded()).isTrue();
+    assertThat(meters.get(DigestMetrics.BUDGET_WARNING).counter().count()).isEqualTo(1);
 
     verify(mail)
         .sendText(
@@ -67,6 +79,7 @@ class BudgetWarningServiceTest {
 
     assertThat(service.warnIfNeeded()).isFalse();
     verify(mail, never()).sendText(anyString(), anyString(), anyString());
+    assertThat(meters.find(DigestMetrics.BUDGET_WARNING).counter()).isNull();
   }
 
   @Test

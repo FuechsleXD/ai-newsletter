@@ -18,6 +18,9 @@ newsdigest:
   # Runs start on the schedules from the database (ADR-019); off in all other profiles
   scheduler:
     enabled: true
+  # App metrics to CloudWatch, namespace NewsDigest (roadmap step 18)
+  metrics:
+    cloudwatch-enabled: true
   secrets:
     source: aws
   storage:

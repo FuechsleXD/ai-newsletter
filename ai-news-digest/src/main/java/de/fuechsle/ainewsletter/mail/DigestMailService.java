@@ -5,6 +5,7 @@ import de.fuechsle.ainewsletter.domain.DigestRun;
 import de.fuechsle.ainewsletter.domain.MailDelivery;
 import de.fuechsle.ainewsletter.domain.MailDeliveryStatus;
 import de.fuechsle.ainewsletter.domain.Recipient;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.render.DigestLanguage;
 import de.fuechsle.ainewsletter.render.DigestRenderer;
 import de.fuechsle.ainewsletter.render.DigestView;
@@ -53,6 +54,7 @@ public class DigestMailService {
   private final DigestRenderer renderer;
   private final DigestStorage storage;
   private final MailService mailService;
+  private final DigestMetrics metrics;
   private final String subjectPattern;
   private final DigestLanguage language;
   private final Clock clock;
@@ -66,6 +68,7 @@ public class DigestMailService {
       DigestRenderer renderer,
       DigestStorage storage,
       MailService mailService,
+      DigestMetrics metrics,
       NewsDigestProperties properties,
       DigestLanguage language,
       Clock clock,
@@ -77,6 +80,7 @@ public class DigestMailService {
     this.renderer = renderer;
     this.storage = storage;
     this.mailService = mailService;
+    this.metrics = metrics;
     this.subjectPattern = properties.output().mailSubjectPattern();
     this.language = language;
     this.clock = clock;
@@ -107,9 +111,11 @@ public class DigestMailService {
         mailService.sendDigest(
             addressee.email(), content.subject(), content.html(), content.text(), content.pdf());
         record(runId, addressee.recipientId(), null);
+        metrics.mailDelivery(true);
       } catch (MailException e) {
         log.warn("Digest mail of run {} to recipient {} failed", runId, addressee.recipientId());
         record(runId, addressee.recipientId(), errorMessage(e));
+        metrics.mailDelivery(false);
         failed++;
       }
     }

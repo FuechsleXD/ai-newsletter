@@ -30,3 +30,9 @@ Um Kosten zu sparen, soll die EC2-Instanz nur zum Lauf laufen (Roadmap-Schritt 1
 - Backups 10 min nach dem Start und vor dem Herunterfahren, Backup-Alarm nach 7 Tagen, EBS-Snapshot wöchentlich nach dem Stopp
 - CD startet eine gestoppte Instanz für das Deployment und stoppt sie danach wieder; vor dem Stopp wartet es auf laufende Läufe
 - Runbook: `docs/betrieb/zeitfenster.md`
+
+## Nachtrag 2 (Roadmap-Schritt 18): Alarme bei gestoppter Instanz
+- Die App-Alarme (`incident-open`, `run-failed`, `budget-warning`) werten fehlende Daten als OK, weil die Instanz die meiste Zeit gestoppt ist
+- Statt des geplanten Health-Checks von außen ("App nicht erreichbar") gibt es `app-missing`: die App hat 7 Tage (ohne Zeitfenster 1 Tag) keine Metriken gesendet. Ein Route-53-Health-Check würde bei jedem Stopp alarmieren; Abstürze während des Fensters fallen über diesen Alarm, die Status-Check-Alarme und den Docker-Healthcheck auf
+- Verworfen: Health-Check nur im Zeitfenster aktivieren (zusätzliche Zeitpläne, Fehlalarme beim Start und Stopp)
+- Runbook: `docs/betrieb/alarme.md`

@@ -3,10 +3,12 @@ package de.fuechsle.ainewsletter.process;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.service.RunAlreadyActiveException;
 import de.fuechsle.ainewsletter.service.TopicNotFoundException;
 import de.fuechsle.ainewsletter.support.Mailpit;
 import de.fuechsle.ainewsletter.support.ProcessTestSupport;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -36,6 +38,7 @@ class DigestRunProcessTest extends ProcessTestSupport {
 
   @Autowired private DigestProcessStarter starter;
   @Autowired private RuntimeService runtimeService;
+  @Autowired private MeterRegistry meters;
 
   @Test
   void happyPathCompletesAndMovesTheLastSuccessfulRun() throws IOException {
@@ -84,6 +87,10 @@ class DigestRunProcessTest extends ProcessTestSupport {
         .isEqualTo("Fake-Digest");
 
     assertThat(lastSuccessfulRun(topic)).isEqualTo(today);
+    assertThat(runCount("Happy " + suffix, "COMPLETED")).isEqualTo(1);
+    assertThat(
+            meters.get(DigestMetrics.RUN_DURATION).tag("topic", "Happy " + suffix).timer().count())
+        .isEqualTo(1);
 
     long runId = (Long) run.get("id");
     assertThat(
@@ -140,6 +147,7 @@ class DigestRunProcessTest extends ProcessTestSupport {
     awaitEnd(instance);
 
     assertThat(runStatus(instance)).isEqualTo("FAILED");
+    assertThat(runCount("Fail " + suffix, "FAILED")).isEqualTo(1);
     assertThat(
             jdbc.queryForObject(
                 "SELECT error_message FROM provider_result WHERE digest_run_id = ?",
@@ -454,5 +462,11 @@ class DigestRunProcessTest extends ProcessTestSupport {
         .processInstanceId(instance)
         .singleResult()
         .getProcessDefinitionId();
+  }
+
+  /** Value of the counter {@code digest.run} of the topic and status; 0 if it does not exist. */
+  private double runCount(String topic, String status) {
+    var counter = meters.find(DigestMetrics.RUN).tags("topic", topic, "status", status).counter();
+    return counter == null ? 0 : counter.count();
   }
 }

@@ -6,6 +6,7 @@ import de.fuechsle.ainewsletter.config.NewsDigestProperties;
 import de.fuechsle.ainewsletter.cost.CostCalculator;
 import de.fuechsle.ainewsletter.cost.ModelPrices;
 import de.fuechsle.ainewsletter.domain.ProviderResultStatus;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import de.fuechsle.ainewsletter.prompt.PromptRenderer;
 import de.fuechsle.ainewsletter.prompt.PromptTemplates;
 import de.fuechsle.ainewsletter.provider.JsonModelCall;
@@ -18,6 +19,7 @@ import de.fuechsle.ainewsletter.secret.SecretNotFoundException;
 import de.fuechsle.ainewsletter.support.Fixtures;
 import de.fuechsle.ainewsletter.support.ScriptedProvider;
 import de.fuechsle.ainewsletter.support.TestProperties;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -34,6 +36,7 @@ class ResearchServiceTest {
       new ModelPrices(new BigDecimal("3"), new BigDecimal("15"), new BigDecimal("0.01"));
 
   private final ScriptedProvider provider = new ScriptedProvider();
+  private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
   @Test
   void successfulResearchIsParsedAndCosted() {
@@ -51,6 +54,16 @@ class ResearchServiceTest {
     assertThat(result.costUsd()).isEqualTo(new BigDecimal("0.090000"));
     assertThat(result.duration()).isEqualTo(Duration.ofSeconds(2));
     assertThat(result.rawResponse()).contains("Spring Boot 4.1.3");
+    assertThat(
+            meters
+                .get(DigestMetrics.AI_CALL_DURATION)
+                .tags("phase", "research", "outcome", "success")
+                .timer()
+                .count())
+        .isEqualTo(1);
+    assertThat(meters.get(DigestMetrics.AI_TOKENS).tag("direction", "input").counter().count())
+        .isEqualTo(10_000);
+    assertThat(meters.get(DigestMetrics.AI_COST).counter().count()).isEqualTo(0.09);
   }
 
   @Test
@@ -144,6 +157,10 @@ class ResearchServiceTest {
     assertThat(result.errorMessage()).startsWith("Antwort ist kein gültiges JSON");
     assertThat(result.rawResponse()).isEqualTo("immer noch kein JSON");
     assertThat(result.costUsd()).isEqualTo(new BigDecimal("18.000000"));
+    // A failed task is measured with the cost of both calls
+    assertThat(meters.get(DigestMetrics.AI_CALL_DURATION).tag("outcome", "failure").timer().count())
+        .isEqualTo(1);
+    assertThat(meters.get(DigestMetrics.AI_COST).counter().count()).isEqualTo(18.0);
   }
 
   @Test
@@ -249,6 +266,8 @@ class ResearchServiceTest {
 
     ResearchResult result = service().research(request(noSearch));
 
+    assertThat(meters.find(DigestMetrics.AI_CALL_DURATION).timer()).isNull();
+
     assertThat(result.status()).isEqualTo(ProviderResultStatus.FAILED);
     assertThat(result.errorMessage()).contains("keine Websuche");
     assertThat(provider.invocations()).isEmpty();
@@ -307,6 +326,7 @@ class ResearchServiceTest {
         new JsonModelCall(templates, renderer, properties),
         new ResearchResponseParser(new JsonMapper()),
         new CostCalculator(),
+        new DigestMetrics(meters),
         properties);
   }
 

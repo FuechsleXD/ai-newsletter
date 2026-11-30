@@ -4,6 +4,7 @@ import de.fuechsle.ainewsletter.config.NewsDigestProperties;
 import de.fuechsle.ainewsletter.cost.CostReportService.CostRow;
 import de.fuechsle.ainewsletter.cost.CostReportService.Grouping;
 import de.fuechsle.ainewsletter.mail.MailService;
+import de.fuechsle.ainewsletter.metrics.DigestMetrics;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,7 @@ public class BudgetWarningService {
   private final BudgetService budget;
   private final CostReportService report;
   private final MailService mail;
+  private final DigestMetrics metrics;
   private final JdbcTemplate jdbc;
   private final TransactionTemplate newTransaction;
   private final String operator;
@@ -39,12 +41,14 @@ public class BudgetWarningService {
       BudgetService budget,
       CostReportService report,
       MailService mail,
+      DigestMetrics metrics,
       JdbcTemplate jdbc,
       PlatformTransactionManager transactionManager,
       NewsDigestProperties properties) {
     this.budget = budget;
     this.report = report;
     this.mail = mail;
+    this.metrics = metrics;
     this.jdbc = jdbc;
     this.newTransaction = new TransactionTemplate(transactionManager);
     this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -71,6 +75,8 @@ public class BudgetWarningService {
             if (marked == 0) {
               return false;
             }
+            // Counted after the commit, i.e. only when the mail went out as well
+            metrics.budgetWarning();
             mail.sendText(
                 operator,
                 "[News Digest] Budget zu " + status.spentPercent() + " % ausgeschöpft",
