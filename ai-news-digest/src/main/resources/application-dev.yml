@@ -4,6 +4,11 @@ management:
     health:
       show-details: always
 
+# Swagger UI under /swagger-ui.html, only locally
+springdoc:
+  swagger-ui:
+    enabled: true
+
 logging:
   level:
     de.fuechsle.ainewsletter: DEBUG

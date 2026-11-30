@@ -45,7 +45,8 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 - [x] 18. Metriken, CloudWatch-Alarme, SES-Bounce-Meldungen: Micrometer-Metriken aus der Tabelle in `11-deployment-cicd.md` plus `budget.warning`, Export nach CloudWatch nur im Profil `prod` und nur App-Metriken, Alarme `incident-open`, `run-failed`, `budget-warning`, `app-missing` (statt Health-Check, ADR-019 Nachtrag 2), SES-Bounces und -Beschwerden per SNS, Runbook `docs/betrieb/alarme.md`
 
 ## Phase 5 – API und Security
-- [ ] 19. REST-API mit Records, Validierung, `GlobalExceptionHandler`
+- [x] 19a. REST-API Teil 1: `GlobalExceptionHandler` mit `traceId` und Feldfehlern, Request-ID im Log, OpenAPI (springdoc, Swagger-UI nur `dev`), Konfiguration über `/api/v1`: Zeitpläne mit Vorschau, Topics mit Modellen und Empfängern, Anbieter, Modelle, Empfänger, Budget; Optimistic Locking, Pagination, Reload des Schedulers nach Änderungen
+- [ ] 19b. REST-API Teil 2: Läufe (Liste, Detail, PDF, Mail-Vorschau, Abbrechen), manueller Lauf mit 409/422/429, Kostenauswertung
 - [ ] 20. Security: Keycloak (Compose lokal und Produktion, Realm-Datei), JWT-Prüfung, Rollen, Engine-Endpunkte sperren, Actuator intern, Security-Tests; danach API über Caddy freigeben
 
 ## Phase 6 – Frontend

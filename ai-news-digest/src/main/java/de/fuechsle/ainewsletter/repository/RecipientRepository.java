@@ -13,4 +13,8 @@ public interface RecipientRepository extends JpaRepository<Recipient, Long> {
       "select r from Topic t join t.recipients r where t.id = :topicId and r.active = true"
           + " order by r.id")
   List<Recipient> findActiveByTopic(@Param("topicId") Long topicId);
+
+  boolean existsByEmail(String email);
+
+  boolean existsByEmailAndIdNot(String email, Long id);
 }

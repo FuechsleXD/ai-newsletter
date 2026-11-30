@@ -13,6 +13,7 @@ import de.fuechsle.ainewsletter.process.DigestProcessStarter;
 import de.fuechsle.ainewsletter.repository.DigestRunRepository;
 import de.fuechsle.ainewsletter.repository.TopicRepository;
 import de.fuechsle.ainewsletter.service.RunAlreadyActiveException;
+import de.fuechsle.ainewsletter.service.ScheduleConfigChangedEvent;
 import de.fuechsle.ainewsletter.support.TestProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -124,6 +125,26 @@ class DigestSchedulerTest {
         .thenReturn(List.of(topic(1, "0 30 6 * * *", "Europe/Berlin"), topic(3, MONDAY_7, "UTC")));
     scheduler.reload();
     assertThat(scheduler.scheduledTopicIds()).containsExactlyInAnyOrder(1L, 3L);
+  }
+
+  @Test
+  void changeOverTheApiReloadsAtOnce() {
+    when(topics.findScheduled()).thenReturn(List.of(topic(4, MONDAY_7, "UTC")));
+
+    scheduler.onScheduleConfigChanged(new ScheduleConfigChangedEvent());
+
+    assertThat(scheduler.scheduledTopicIds()).containsExactly(4L);
+  }
+
+  @Test
+  void failingReloadAfterAChangeKeepsTheSchedules() {
+    when(topics.findScheduled()).thenReturn(List.of(topic(5, MONDAY_7, "UTC")));
+    scheduler.reload();
+    when(topics.findScheduled()).thenThrow(new IllegalStateException("database down"));
+
+    scheduler.onScheduleConfigChanged(new ScheduleConfigChangedEvent());
+
+    assertThat(scheduler.scheduledTopicIds()).containsExactly(5L);
   }
 
   @Test
