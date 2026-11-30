@@ -117,4 +117,4 @@ Alle Werte stehen im Code an EINER Stelle (`@ConfigurationProperties`-Record `Ne
 | Einstellung | Default |
 |---|---|
 | Seitengröße | 20, maximal 100 (`spring.data.web.pageable`) |
-| Sortierung | Zeitpläne und Topics nach `name`, Anbieter nach `code`, Modelle nach `displayName`, Empfänger nach `email` |
+| Sortierung | Zeitpläne und Topics nach `name`, Anbieter nach `code`, Modelle nach `displayName`, Empfänger nach `email`, Läufe nach `startedAt` absteigend |

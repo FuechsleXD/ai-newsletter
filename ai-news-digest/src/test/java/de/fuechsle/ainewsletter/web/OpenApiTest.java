@@ -19,6 +19,9 @@ class OpenApiTest extends ApiTestSupport {
         .andExpect(jsonPath("$.paths", hasKey("/api/v1/topics/{id}/models")))
         .andExpect(jsonPath("$.paths", hasKey("/api/v1/schedules/preview")))
         .andExpect(jsonPath("$.paths", hasKey("/api/v1/budget")))
+        .andExpect(jsonPath("$.paths", hasKey("/api/v1/runs/{id}/mail-preview")))
+        .andExpect(jsonPath("$.paths", hasKey("/api/v1/topics/{topicId}/runs")))
+        .andExpect(jsonPath("$.paths", hasKey("/api/v1/costs")))
         .andExpect(jsonPath("$.paths", not(hasKey("/dev/topics/{topicId}/runs"))));
   }
 

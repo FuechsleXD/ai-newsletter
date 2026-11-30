@@ -1,8 +1,10 @@
 package de.fuechsle.ainewsletter.web;
 
+import de.fuechsle.ainewsletter.service.BudgetExceededException;
 import de.fuechsle.ainewsletter.service.ConflictException;
 import de.fuechsle.ainewsletter.service.InvalidRequestException;
 import de.fuechsle.ainewsletter.service.NotFoundException;
+import de.fuechsle.ainewsletter.service.RateLimitExceededException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -58,6 +60,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, INVALID_TITLE, e.getMessage(), request);
     problem.setProperty("errors", List.of(new FieldMessage(e.field(), e.getMessage())));
     return problem;
+  }
+
+  @ExceptionHandler(BudgetExceededException.class)
+  ProblemDetail budgetExceeded(BudgetExceededException e, HttpServletRequest request) {
+    return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Budget erreicht", e.getMessage(), request);
+  }
+
+  /** Too many manual runs; {@code Retry-After} says in seconds when the next one is allowed. */
+  @ExceptionHandler(RateLimitExceededException.class)
+  ResponseEntity<ProblemDetail> rateLimited(
+      RateLimitExceededException e, HttpServletRequest request) {
+    long seconds = Math.max(1, (e.retryAfter().toMillis() + 999) / 1000);
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+        .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Zu viele Läufe", e.getMessage(), request));
   }
 
   /** Changed concurrently between loading and saving (version check of JPA). */
