@@ -123,4 +123,4 @@ URL-Normalisierung: Kleinschreibung von Schema und Host, ohne Fragment, ohne Tra
 
 ## Allgemeine Konventionen
 - Constructor Injection, kein Field Injection
-- Code und Kommentare Englisch, Doku und UI Deutsch
+- Code und Kommentare Englisch, Doku Deutsch; UI zweisprachig, Deutsch als Standard und Englisch (seit Schritt 21, `08-ui-design.md`)

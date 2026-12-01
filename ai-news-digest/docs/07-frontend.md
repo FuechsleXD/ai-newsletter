@@ -10,6 +10,8 @@ Look & Feel steht separat in `08-ui-design.md`.
 - API-Client und Typen aus OpenAPI generiert, keine handgeschriebenen DTO-Typen
 - Design-Tokens aus `08-ui-design.md` als CSS-Variablen in `src/theme/tokens.css`, in der Tailwind-Konfiguration referenziert; keine festen Farbwerte oder beliebigen Tailwind-Werte (`bg-[#...]`) in Komponenten
 - Ausgeliefert als statische Dateien über den Reverse Proxy, unter derselben Domain wie API und Engine-UI
+- Zwei Sprachen (Deutsch Standard, Englisch) mit `react-i18next`, Texte in `src/i18n/de.json` und `en.json`; zwei Themes (dunkel Standard, hell) über die Token-Variablen; beide Wahlen im `localStorage` (Festlegung in `08-ui-design.md`, Schritt 21)
+- Schriften Inter und JetBrains Mono als lokale Dateien im Frontend, Logo als verkleinerte WebP-Datei aus `docs/design/ui/fuchsLogo.png`
 
 ## Lokale Entwicklung
 - `npm run dev` startet Vite; Anfragen an `/api` und `/auth` leitet der Vite-Proxy an Backend bzw. lokalen Keycloak weiter, damit lokal dieselben Pfade gelten wie in Produktion
@@ -19,7 +21,8 @@ Look & Feel steht separat in `08-ui-design.md`.
 ```
 frontend/src/
   api/          generierter Client + Query-Hooks
-  app/          Routing, Layout, Auth-Provider
+  app/          Routing, Layout, Auth-Provider, Theme- und Sprachumschalter
+  i18n/         Übersetzungen de.json, en.json
   components/   wiederverwendbare Komponenten
   features/     topics, schedules, models, recipients, runs, costs, processes, dashboard
   theme/        tokens.css (CSS-Variablen), Tailwind-Anbindung
@@ -29,7 +32,7 @@ frontend/src/
 ## Seiten
 | Seite | Inhalt | Rolle |
 |---|---|---|
-| Anmeldung | Weiterleitung zum Keycloak-Login (Authorization Code + PKCE), Abmelden | – |
+| Anmeldung | Startseite mit Logo und Knopf "Anmelden", der zum Keycloak-Login weiterleitet (Authorization Code + PKCE); Abmelden im Kopfbereich | – |
 | Dashboard | Nächste geplante Läufe, letzte Läufe mit Status, offene Fehler, Kosten des Monats mit Budget-Balken | VIEWER |
 | Topics | Liste; Formular mit Zeitplan, Recherche-Modellen (Mehrfachauswahl), Aggregator-Modell (Dropdown), Empfängern, aktiv/inaktiv; geschätzte Kosten pro Lauf aus den letzten Läufen | VIEWER / ADMIN |
 | Zeitpläne | Cron + Zeitzone, Vorschau der nächsten 5 Ausführungen | VIEWER / ADMIN |

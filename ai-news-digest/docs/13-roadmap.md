@@ -51,7 +51,7 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 - [x] 20b. Keycloak in Produktion (Container, Datenbank, Secrets, Backup, Admin-Konsole nur per SSM), Caddy gibt `/api` und die Login-Pfade frei, Runbook erster Admin mit TOTP (`docs/betrieb/keycloak.md`); Speichergrenzen für App und Keycloak, Smoke-Tests erweitert
 
 ## Phase 6 – Frontend
-- [ ] 21. UI-Design in `08-ui-design.md` ausgefüllt (durch mich)
+- [x] 21. UI-Design in `08-ui-design.md` ausgefüllt (gemeinsam abgestimmt): dunkles und helles Theme, Farben aus dem Logo, ganzes Logo mittig im Kopfbereich, Seitenleiste mit Cockpit-Link, Deutsch und Englisch
 - [ ] 22. React-Grundgerüst: Routing, Theme aus Design-Tokens, Auth, generierter API-Client, Frontend-CI, Auslieferung über Caddy
 - [ ] 23. Konfigurationsseiten: Topics, Zeitpläne, Anbieter und Modelle, Empfänger, Budget
 - [ ] 24. Dashboard, Läufe, Kosten
