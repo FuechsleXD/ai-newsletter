@@ -40,6 +40,8 @@ Die Umgebung `prod` mit "Required reviewers" gibt es seit Schritt 11c. Nur Jobs 
 | `Could not assume role` | Lauf nicht in der Umgebung `prod`, oder der OIDC-Subject passt nicht zur Trust Policy: CloudTrail → Event `AssumeRoleWithWebIdentity` zeigt den gesendeten Subject (GitHub schreibt die IDs von Besitzer und Repo hinein, `repo:<owner>@<id>/<name>@<id>:...`); `github_repository` und `github_repository_ids` in `prod.tfvars` prüfen und lokal applyen (die Apply-Rolle in GitHub ist dann ebenfalls betroffen) |
 | `... is not in ECR` | Beim Rollback von Hand ein Tag gewählt, das es nicht gibt; Tag prüfen |
 | `deploy.sh` schlägt fehl, Rollback grün | Logs des fehlgeschlagenen Containers in CloudWatch (`/newsdigest/prod`); häufig ein Secret im falschen Format (`aws-bootstrap.md` §5) |
+| Smoke-Test: `/health` nicht UP, obwohl die App läuft | Caddy lief mit dem Caddyfile vom Booten (vor dem Abgleich der Deploy-Dateien) und kannte geänderte Routen nicht; seit dem Fix nach Schritt 20b lädt `deploy.sh` Caddy nach jedem Deployment neu (`caddy reload`). So scheiterte das Deployment von 20a |
+| Deployment mit Keycloak bricht beim Lesen der Secrets ab | `keycloak/db` und `keycloak/admin` fehlen oder sind leer: `terraform apply`, dann die Werte nach `keycloak.md` eintragen |
 | Rollback auch rot | Von Hand nach `aws-bootstrap.md` §8 prüfen und ausrollen |
 
 ## Hinweise

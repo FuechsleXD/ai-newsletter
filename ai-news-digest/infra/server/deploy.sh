@@ -84,6 +84,10 @@ compose up -d --wait --wait-timeout 120 postgres
 compose exec -T postgres sh /docker-entrypoint-initdb.d/02-create-keycloak-db.sh
 # Stops the old app container before the new one starts: never two schedulers (docs/11)
 compose up -d --wait --wait-timeout 300 --remove-orphans
+# Compose only recreates a container when its own settings change, not when a mounted file does.
+# Caddy may still run with the Caddyfile it read at boot (before the sync above): reload it without
+# downtime, so routes changed by this release apply (e.g. /health on the management port, step 20a)
+compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 
 echo "Installing the backups"
 install -m 0644 infra/server/newsdigest-backup.service infra/server/newsdigest-backup.timer \
