@@ -1,7 +1,8 @@
 # Reverse proxy and HTTPS (docs/11-deployment-cicd.md, docs/06-security.md).
-# Public: the React UI (roadmap 22-24), the REST API (Bearer token, roadmap 20a), the login paths of
-# the realm "newsdigest" and the health check. Not public: Actuator (only /health), the Keycloak
-# admin console and the master realm, dev endpoints and the engine.
+# Public: the React UI (roadmap 22-24), the REST API (Bearer token, roadmap 20a), the engine UI
+# under /bpm (roadmap 25, ADMIN only), the login paths of the realm "newsdigest" and the health
+# check. Not public: Actuator (only /health), the Keycloak admin console and the master realm, dev
+# endpoints and the engine REST API (the engine UI calls it inside the app).
 # DOMAIN=localhost (local test) uses Caddy's internal CA instead of Let's Encrypt.
 
 {$DOMAIN} {
@@ -23,6 +24,14 @@
 
 	# REST API; the app sets CSP and frame headers itself (the mail preview has its own policy)
 	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	# Engine UI: CIB seven web client (roadmap 25). It signs in at Keycloak itself and needs ADMIN;
+	# the app sets X-Frame-Options, the client its own caching. No CSP of the UI here: the web client
+	# brings an inline import map.
+	@engineUi path /bpm /bpm/*
+	handle @engineUi {
 		reverse_proxy app:8080
 	}
 

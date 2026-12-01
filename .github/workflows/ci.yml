@@ -171,6 +171,7 @@ jobs:
           images="$(DOMAIN=x APP_IMAGE=x POSTGRES_PASSWORD=x DB_MIGRATION_PASSWORD=x DB_APP_PASSWORD=x \
             NEWSDIGEST_STORAGE_S3BUCKET=x SPRING_MAIL_HOST=x SPRING_MAIL_USERNAME=x \
             SPRING_MAIL_PASSWORD=x NEWSDIGEST_MAIL_FROM=x NEWSDIGEST_MAIL_OPERATOR=x \
+            KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x NEWSDIGEST_BPM_CLIENT_SECRET=x \
             docker compose -f docker-compose.prod.yml config --images | grep -v '^x$' | sort -u)"
           {
             echo "## Trivy (HIGH, CRITICAL, behebbar)"

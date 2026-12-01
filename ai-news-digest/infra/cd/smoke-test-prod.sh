@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Smoke test of production over HTTPS (cd.yml, after every deployment and rollback):
 # the public health check reports UP and the start page answers; then the API rejects requests
-# without a token and the realm reports the public issuer (roadmap 20b).
+# without a token, the realm reports the public issuer (roadmap 20b) and the engine UI answers
+# (roadmap 25).
 #   infra/cd/smoke-test-prod.sh <domain> [<attempts>]
+# SKIP_ENGINE_UI=1 leaves out the engine UI (rollback to a release from before roadmap 25).
 # The internal check against Actuator is part of deploy.sh: "docker compose up --wait" only
 # succeeds once the health check of the app container (Actuator) is healthy.
 set -euo pipefail
@@ -17,11 +19,19 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
     api="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/api/v1/topics" || true)"
     realm="$(curl -fsS --max-time 10 \
       "$base/auth/realms/newsdigest/.well-known/openid-configuration" 2>/dev/null || true)"
-    if [[ "$api" == "401" && "$realm" == *"\"issuer\":\"$base/auth/realms/newsdigest\""* ]]; then
-      echo "Smoke test passed: $base/health is UP, $base/ answers, API needs a token, realm is up"
+    # Engine UI (roadmap 25): the page of the web client is delivered
+    engine_ui='content="CIB seven"'
+    if [[ -z "${SKIP_ENGINE_UI:-}" ]]; then
+      engine_ui="$(curl -fsS --max-time 10 "$base/bpm/" 2>/dev/null || true)"
+    fi
+    if [[ "$api" == "401" && "$realm" == *"\"issuer\":\"$base/auth/realms/newsdigest\""* \
+      && "$engine_ui" == *'content="CIB seven"'* ]]; then
+      echo "Smoke test passed: $base/health is UP, $base/ answers, API needs a token, realm and" \
+        "engine UI are up"
       exit 0
     fi
-    health="health UP, but API answers $api without a token or the realm issuer is wrong"
+    health="health UP, but API answers $api without a token, the realm issuer is wrong or the"
+    health+=" engine UI is missing"
   fi
   echo "Attempt $attempt/$attempts: not ready yet (${health:-no answer})"
   if ((attempt < attempts)); then

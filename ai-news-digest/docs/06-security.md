@@ -14,6 +14,7 @@
 | `newsdigest/prod/mail/smtp` | SES-SMTP-Zugangsdaten |
 | `newsdigest/prod/keycloak/db` | DB-Benutzer `keycloak` |
 | `newsdigest/prod/keycloak/admin` | Temporärer Admin der Keycloak-Konsole (nur für die Einrichtung) |
+| `newsdigest/prod/keycloak/bpm` | Client-Secret von `newsdigest-bpm` (Engine-UI, seit Schritt 25) |
 
 Regeln:
 - Model- bzw. API-Keys liegen NIE in Code, Repo, `application.yml`, Umgebungsvariablen des Images, Datenbank, Logs oder API-Antworten
@@ -56,10 +57,12 @@ Keycloak ist der Identity Provider. Er verwaltet Benutzer, Passwörter und Rolle
 - Benutzerkennung für Audit-Felder und Logs: `sub` bzw. `preferred_username`, keine Mailadressen loggen
 
 ### Engine-UI (CIB seven)
-- Eigene Security-Filterkette für `/bpm/**` und die Engine-REST-API: OAuth2 Login (Authorization Code) gegen Keycloak mit eigenem vertraulichem Client `newsdigest-bpm` (Client-Secret im AWS Secrets Manager), Cookie-Session mit CSRF-Schutz
-- Plugin `cibseven-keycloak` als Identity Provider der Engine (nur lesend); dafür ein eigener Keycloak-Client mit minimalen Leserechten auf Benutzer und Gruppen
-- Engine-Berechtigungen (`authorization.enabled`) an; nur Gruppe `ADMIN`
-- Plugin-Version passend zu CIB seven wählen und Konfiguration in der Plugin-Doku prüfen; es ist eine Community-Erweiterung
+Seit Schritt 25 (ADR-010 mit Nachtrag 2026-12-01; ohne das Plugin `cibseven-keycloak`, das es für CIB seven 3.0 nicht gibt):
+- Engine-UI ist der CIB-seven-Webclient unter `/bpm`. Er meldet sich selbst bei Keycloak an, als vertraulicher Client `newsdigest-bpm` (Client-Secret im Secrets Manager, `newsdigest/prod/keycloak/bpm`); die Keycloak-Sitzung der React-UI erspart die zweite Anmeldung. Seine Sitzungs-Tokens signiert er mit einem Schlüssel, den die App bei jedem Start erzeugt und nur im Speicher hält (`config.EngineUiSigningKey`)
+- Die Daten kommen über die Engine-REST-API der App mit dem Access Token des Benutzers. `/engine-rest/**` hat eine eigene zustandslose Filterkette (`security.EngineSecurityConfig`): dieselbe JWT-Prüfung wie die API, nur `ADMIN` (offen ist nur `GET /engine-rest/engine` mit den Engine-Namen, die der Webclient beim Start ohne Benutzer abfragt); von außen nicht erreichbar (Caddy)
+- `/bpm/**` (eigene Kette): Seiten und Dienste des Webclients ohne Anmeldung durch Spring, weil der Webclient sein eigenes Token im `Authorization`-Header prüft (daher kein CSRF nötig); die klassischen Webapps `/bpm/app/**` und `/bpm/api/**` sind gesperrt; `X-Frame-Options: DENY`. Keine CSP von Caddy für `/bpm`, weil der Webclient eine Inline-Import-Map nutzt
+- Engine-Berechtigungen an. Benutzer und Realm-Rollen kommen als Benutzer und Gruppen in die Engine (`security.EngineAuthenticationProvider`), nichts in deren Identitätstabellen. Die Gruppe `ADMIN` bekommt beim Start einmalig alle Rechte auf alle Ressourcen (`config.EngineAdminAuthorizations`), andere Gruppen nichts
+- Bekannte Einschränkung laut CIB seven: der Webclient unterstützt keine rotierenden Refresh Tokens (im Realm an); bei abgelaufenem Access Token meldet er sich über die Keycloak-Sitzung neu an
 
 ### Tokens im Browser
 - OIDC-Client-Bibliothek im Frontend: `oidc-client-ts` mit `react-oidc-context` (seit Schritt 22)

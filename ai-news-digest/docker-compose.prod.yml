@@ -57,6 +57,9 @@ services:
       # Tokens are issued for the public address; the keys come over the Docker network
       NEWSDIGEST_AUTH_ISSUER: https://${DOMAIN}/auth/realms/newsdigest
       NEWSDIGEST_AUTH_JWKSETURI: http://keycloak:8080/auth/realms/newsdigest/protocol/openid-connect/certs
+      # Engine UI (roadmap 25): client secret, and token, keys and user info over the Docker network
+      NEWSDIGEST_BPM_CLIENT_SECRET: ${NEWSDIGEST_BPM_CLIENT_SECRET:?set NEWSDIGEST_BPM_CLIENT_SECRET}
+      NEWSDIGEST_BPM_REALM_URL: http://keycloak:8080/auth/realms/newsdigest
     # edge: reachable by Caddy and outbound internet (AI providers, mail);
     # backend: database and Gotenberg
     networks: [edge, backend]
@@ -115,6 +118,7 @@ services:
       # Placeholders of the realm file
       NEWSDIGEST_UI_URL: https://${DOMAIN}
       NEWSDIGEST_SWAGGER_REDIRECT_URI: https://${DOMAIN}/
+      NEWSDIGEST_BPM_CLIENT_SECRET: ${NEWSDIGEST_BPM_CLIENT_SECRET:?set NEWSDIGEST_BPM_CLIENT_SECRET}
     ports:
       - "127.0.0.1:8180:8080"
     volumes:

@@ -99,14 +99,9 @@ class SecurityTest extends ApiTestSupport {
 
   @Test
   void pathsOutsideTheApiAreDenied() throws Exception {
-    // Engine, OpenAPI and dev endpoints are not open without profile dev, even for ADMIN
-    for (String path :
-        List.of(
-            "/engine-rest/process-definition",
-            "/bpm/app/cockpit/",
-            "/v3/api-docs",
-            "/swagger-ui/index.html",
-            "/dev/runs/1/cancel")) {
+    // OpenAPI and dev endpoints are not open without profile dev, even for ADMIN; the engine paths
+    // are tested in EngineSecurityTest (own chains, roadmap 25)
+    for (String path : List.of("/v3/api-docs", "/swagger-ui/index.html", "/dev/runs/1/cancel")) {
       mvc.perform(get(path)).andExpect(status().isForbidden());
     }
   }

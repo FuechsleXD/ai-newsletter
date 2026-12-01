@@ -40,6 +40,17 @@ In der Konsole oben links den Realm **newsdigest** wählen, dann **Users → Add
 
 Danach den temporären Konsolen-Admin ersetzen: im Realm **master** einen eigenen Benutzer mit Mailadresse, Vor- und Nachname anlegen, Rolle `admin` zuweisen, mit ihm anmelden und `temp-admin` löschen. Zwei-Faktor für den Konsolen-Admin ist freiwillig: Die Konsole ist nur über die SSM-Portweiterleitung erreichbar, die schon AWS-Zugangsdaten verlangt (Entscheidung vom 01.12.2026). Das Secret `keycloak/admin` wird danach nicht mehr gebraucht; Keycloak legt den temporären Admin nur auf einer leeren Datenbank an.
 
+## Einmalig: Engine-UI (Schritt 25)
+Die Engine-UI unter https://fuechslexd.com/bpm (CIB-seven-Webclient, nur `ADMIN`) meldet sich als eigener vertraulicher Client `newsdigest-bpm` an. Der Realm existiert in Produktion schon, also kommt der Client nicht aus der Realm-Datei; er wird einmal angelegt. Reihenfolge wichtig: ohne das Secret bricht `deploy.sh` ab und das CD rollt zurück.
+
+1. PR mergen, `terraform plan`/`apply` wie in `aws-bootstrap.md` §4. Neu ist das leere Secret `newsdigest/prod/keycloak/bpm`
+2. Client-Definition erzeugen (Git Bash, aus `ai-news-digest/`): `infra/keycloak/bpm-client.sh fuechslexd.com > newsdigest-bpm.json` (Rücksprung-Adressen der Domain, Audience-Mapper `newsdigest-api`, kein Secret; die Datei nicht einchecken)
+3. Admin-Konsole öffnen (unten), Realm **newsdigest** → **Clients → Import client** → `newsdigest-bpm.json` wählen → **Save**. Keycloak erzeugt dabei das Client-Secret
+4. **Clients → newsdigest-bpm → Credentials**: "Client Secret" kopieren und in der AWS-Konsole als Wert von `newsdigest/prod/keycloak/bpm` eintragen (Secrets Manager → Secret → Retrieve secret value → Edit), dann `newsdigest-bpm.json` löschen
+5. CD des Merges freigeben bzw. starten. Prüfen: in der React-UI als ADMIN auf "Prozesse" klicken; der Webclient öffnet ohne zweite Anmeldung, im Cockpit steht der Prozess `digestRun`
+
+Neues Secret später (Rotation): in der Konsole unter Credentials "Regenerate", Wert ins Secret, neu deployen.
+
 ## Realm ändern
 Keycloak importiert `realm-newsdigest.json` nur, wenn der Realm noch nicht existiert. Spätere Änderungen an der Datei kommen nicht von selbst in Produktion:
 
@@ -67,4 +78,7 @@ Danach den Dump mit `pg_restore -U postgres -d keycloak --exit-on-error` einspie
 | API antwortet trotz gültigem Token mit 401 | Issuer im Token passt nicht zu `NEWSDIGEST_AUTH_ISSUER` (`https://<domain>/auth/realms/newsdigest`); Grund steht im Header `WWW-Authenticate` |
 | Konsole: "Timeout when waiting for 3rd party check iframe message" | Frontend-URL des Realms `master` fehlt (Schritt 5 oben); Prüfen: `http://localhost:8180/auth/realms/master/.well-known/openid-configuration` muss `http://localhost:8180/auth/realms/master` als Issuer zeigen |
 | Keycloak-Dump scheinbar nicht im Backup-Bucket | `aws s3 ls` sortiert nach Namen, `keycloak-...` steht vor `newsdigest-...`; gezielt suchen mit `aws s3 ls s3://<backup-bucket>/postgres/keycloak-`. Log des Backups auf der Instanz: `journalctl -u newsdigest-backup.service -u newsdigest-backup-on-stop.service` |
+| Engine-UI: CD bricht beim Lesen der Secrets ab | `keycloak/bpm` ohne Wert (Abschnitt "Engine-UI" oben) |
+| Engine-UI: Keycloak meldet "Invalid client or Invalid client credentials" | Secret in `keycloak/bpm` passt nicht zum Client `newsdigest-bpm` (Credentials in der Konsole), danach neu deployen |
+| Engine-UI: "Derzeit haben Sie keine Berechtigung" | Konto ohne Realm-Rolle `ADMIN`; Leser (`VIEWER`) sehen in der Engine-UI nichts |
 | Benutzer nach Fehlversuchen gesperrt | Brute-Force-Schutz, Sperre endet nach höchstens 15 min; in der Konsole unter Users → Benutzer → "Unlock" sofort |

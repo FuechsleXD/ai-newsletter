@@ -20,8 +20,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // Same paths as in production (Caddy): the API runs on the local backend
-    proxy: { '/api': 'http://localhost:8080' },
+    // Same paths as in production (Caddy): API and engine UI (web client) run on the local backend
+    proxy: { '/api': 'http://localhost:8080', '/bpm': 'http://localhost:8080' },
   },
   build: {
     sourcemap: false,

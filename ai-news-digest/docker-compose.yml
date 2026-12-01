@@ -57,6 +57,8 @@ services:
       # Placeholders of the realm file
       NEWSDIGEST_UI_URL: http://localhost:5173
       NEWSDIGEST_SWAGGER_REDIRECT_URI: http://localhost:8080/swagger-ui/oauth2-redirect.html
+      # Client newsdigest-bpm of the engine UI; local-only value, also in application-dev.yml
+      NEWSDIGEST_BPM_CLIENT_SECRET: bpm-local-only
     ports:
       - "127.0.0.1:8180:8180"
     volumes:

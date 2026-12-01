@@ -55,7 +55,7 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 - [x] 22. React-Grundgerüst: Routing, Theme aus Design-Tokens (dunkel/hell), Deutsch und Englisch, Login mit Keycloak (PKCE), aus OpenAPI generierter API-Client (Kopie der Beschreibung im Frontend, Abgleich per Backend-Test), Frontend-CI mit Coverage, Auslieferung über Caddy mit CSP
 - [x] 23. Konfigurationsseiten: Topics, Zeitpläne (mit Vorschau), Anbieter und Modelle, Empfänger, Budget
 - [x] 24. Dashboard, Läufe (Filter, Detail mit Ergebnissen, Meldungen, PDF, Mail-Vorschau, Abbrechen, "Jetzt ausführen"), Kosten. Schritte 22–24 zusammen umgesetzt
-- [ ] 25. Engine-UI Stufe 1: neuer Tab, Single Sign-On über Keycloak mit `cibseven-keycloak`
+- [x] 25. Engine-UI Stufe 1: neuer Tab, Single Sign-On über Keycloak; umgesetzt mit dem CIB-seven-Webclient unter `/bpm` und eigener Anmeldung als Client `newsdigest-bpm` statt `cibseven-keycloak` (gibt es nicht für CIB seven 3.0, ADR-010 Nachtrag), Engine-REST nur für ADMIN, Engine-Berechtigungen an
 
 ## Später
 - Engine-UI Stufe 2 (eigene React-Ansichten)

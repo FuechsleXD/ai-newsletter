@@ -1,0 +1,2 @@
+# Key of the engine UI web client, generated at start (config.EngineUiSigningKey, roadmap 25)
+org.springframework.boot.EnvironmentPostProcessor=de.fuechsle.ainewsletter.config.EngineUiSigningKey
