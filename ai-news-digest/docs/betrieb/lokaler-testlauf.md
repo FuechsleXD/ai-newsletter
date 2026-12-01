@@ -6,6 +6,8 @@ Erster echter Lauf auf dem eigenen Rechner (Roadmap Schritt 9). Echte KI-Aufrufe
 1. Lokale Dienste starten: `docker compose up -d` (PostgreSQL, Mailpit, Gotenberg)
 2. `.env.example` nach `.env` kopieren, Passwörter setzen und den eigenen Anthropic-API-Key bei `NEWSDIGEST_PROD_AI_ANTHROPIC` eintragen. `.env` wird nie eingecheckt
 3. App einmal starten (siehe unten), damit Flyway das Schema anlegt; dann wieder stoppen
+Seit den Roadmap-Schritten 22–24 gehen Schritte 4 und 5 auch in der UI (`frontend/`, `npm run dev`, http://localhost:5173, Anmeldung als `admin`); die SQL-Vorlagen bleiben für einen schnellen Start.
+
 4. Modelle anlegen: `src/main/resources/db/dev-data/models.example.sql` kopieren (z. B. nach `my-models.sql` außerhalb des Repos), Modell-IDs und aktuelle Preise von der Modell- und Preisseite des Anbieters eintragen und ausführen. Welches Modell recherchiert und welches aggregiert, legst du hier fest (ADR-013). Recherche-Modelle brauchen `supports_web_search = true` und einen Preis pro Websuche
 5. Topic anlegen: `src/main/resources/db/dev-data/topic.example.sql` genauso kopieren, ausfüllen und ausführen. Der Empfänger `empfaenger@example.test` landet in Mailpit
 

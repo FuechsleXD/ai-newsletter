@@ -6,8 +6,8 @@
 name: ai-news-digest-prod
 
 services:
-  # Only public service: HTTPS with automatic certificate for DOMAIN. Publishes the API, the login
-  # paths of Keycloak, the health check and (until the UI exists) a placeholder page.
+  # Only public service: HTTPS with automatic certificate for DOMAIN. Publishes the React UI, the
+  # API, the login paths of Keycloak and the health check.
   caddy:
     image: caddy:2.11.9-alpine
     restart: unless-stopped
@@ -21,7 +21,8 @@ services:
       # The directory, not the single file: deploy.sh replaces the file (new inode) and then reloads
       # Caddy; a single-file mount would keep showing the old content
       - ./docker/caddy:/etc/caddy:ro
-      - ./docker/caddy/site:/srv:ro
+      # Built React UI (npm run build in frontend/; CD uploads it with the deploy files)
+      - ./frontend/dist:/srv:ro
       - caddy-data:/data
       - caddy-config:/config
     networks: [edge]

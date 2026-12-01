@@ -52,9 +52,9 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 
 ## Phase 6 – Frontend
 - [x] 21. UI-Design in `08-ui-design.md` ausgefüllt (gemeinsam abgestimmt): dunkles und helles Theme, Farben aus dem Logo, ganzes Logo mittig im Kopfbereich, Seitenleiste mit Cockpit-Link, Deutsch und Englisch
-- [ ] 22. React-Grundgerüst: Routing, Theme aus Design-Tokens, Auth, generierter API-Client, Frontend-CI, Auslieferung über Caddy
-- [ ] 23. Konfigurationsseiten: Topics, Zeitpläne, Anbieter und Modelle, Empfänger, Budget
-- [ ] 24. Dashboard, Läufe, Kosten
+- [x] 22. React-Grundgerüst: Routing, Theme aus Design-Tokens (dunkel/hell), Deutsch und Englisch, Login mit Keycloak (PKCE), aus OpenAPI generierter API-Client (Kopie der Beschreibung im Frontend, Abgleich per Backend-Test), Frontend-CI mit Coverage, Auslieferung über Caddy mit CSP
+- [x] 23. Konfigurationsseiten: Topics, Zeitpläne (mit Vorschau), Anbieter und Modelle, Empfänger, Budget
+- [x] 24. Dashboard, Läufe (Filter, Detail mit Ergebnissen, Meldungen, PDF, Mail-Vorschau, Abbrechen, "Jetzt ausführen"), Kosten. Schritte 22–24 zusammen umgesetzt
 - [ ] 25. Engine-UI Stufe 1: neuer Tab, Single Sign-On über Keycloak mit `cibseven-keycloak`
 
 ## Später

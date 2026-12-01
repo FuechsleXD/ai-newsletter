@@ -1,5 +1,4 @@
 # CI for AI News Digest (docs/11-deployment-cicd.md).
-# Frontend job follows in roadmap step 22.
 name: CI
 
 on:
@@ -71,6 +70,69 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  frontend:
+    name: Frontend (lint, format, types, tests, coverage, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ai-news-digest/frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ai-news-digest/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ai-news-digest/frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # oxlint and Prettier
+      - name: Lint and format
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      # No real HTTP calls: MSW answers every request, unknown ones fail the test
+      - name: Tests with coverage (at least 80 % of the lines)
+        run: npm test
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          file=coverage/coverage-summary.json
+          if [ ! -f "$file" ]; then
+            echo "Kein Coverage-Bericht vorhanden." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # JavaScript in single quotes on purpose: the shell must not expand ${...}
+          # shellcheck disable=SC2016
+          node -e '
+            const t = require("./" + process.argv[1]).total
+            const row = (name, c, min) => `| ${name} | ${c.pct} % (${c.covered}/${c.total}) | ${min} |`
+            console.log(["## Coverage (Frontend)", "", "| Zähler | Abgedeckt | Mindestwert |", "|---|---|---|",
+              row("Zeilen", t.lines, "80 %"), row("Branches", t.branches, "–")].join(String.fromCharCode(10)))
+          ' "$file" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage
+          path: ai-news-digest/frontend/coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+
   image:
     name: Image (build, Trivy, smoke test)
     runs-on: ubuntu-latest
@@ -122,6 +184,18 @@ jobs:
               echo '```'
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Caddy serves the built UI (frontend/dist) in the Compose setup
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ai-news-digest/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ai-news-digest/frontend/package-lock.json
+
+      - name: Build the UI
+        working-directory: ai-news-digest/frontend
+        run: npm ci && npm run build
 
       - name: Smoke test of docker-compose.prod.yml
         run: docker/smoke-test.sh "$IMAGE"

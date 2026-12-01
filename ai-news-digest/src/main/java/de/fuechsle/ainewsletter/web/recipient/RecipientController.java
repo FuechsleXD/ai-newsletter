@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Instant;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -38,7 +39,8 @@ public class RecipientController {
 
   @GetMapping
   public PagedModel<RecipientResponse> list(
-      @SortDefault(sort = "email", direction = Sort.Direction.ASC) Pageable pageable) {
+      @ParameterObject @SortDefault(sort = "email", direction = Sort.Direction.ASC)
+          Pageable pageable) {
     return new PagedModel<>(recipients.list(pageable).map(RecipientResponse::from));
   }
 

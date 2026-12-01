@@ -13,12 +13,13 @@ Proof of concept, running in production on AWS (`eu-central-1`) since November 2
 | Done | Planned |
 |---|---|
 | BPMN process with parallel research, checks, aggregation, PDF, mail | More providers (step 13) |
-| Anthropic via Spring AI with web search, cost per call, monthly budget | React UI (21–24) |
-| URL check with SSRF protection, duplicates across runs | Engine UI with single sign-on (25) |
+| Anthropic via Spring AI with web search, cost per call, monthly budget | Engine UI with single sign-on (25) |
+| URL check with SSRF protection, duplicates across runs | |
 | Scheduler from the database, instance runs only in a weekly window | |
 | Final infographic design, metrics and CloudWatch alarms | |
 | REST API with OpenAPI, JWT security with Keycloak roles, Keycloak in production | |
 | AWS with Terraform, CI (tests, coverage, Trivy) and CD (approval, SSM, rollback) | |
+| React UI: dashboard, topics, runs, costs, settings; dark/light, German/English | |
 
 ## Architecture
 
@@ -107,7 +108,7 @@ Details: [process](ai-news-digest/docs/04-prozess-bpmn.md), [architecture and pa
 | Infrastructure | Terraform with an S3 backend |
 | CI/CD | GitHub Actions: CI, Terraform plan/apply, CD with approval via OIDC |
 | API and security | REST API with springdoc, Spring Security resource server, Keycloak |
-| Planned | React + TypeScript + shadcn/ui |
+| Frontend | React 19, TypeScript, Vite, Tailwind, shadcn/ui, TanStack Query, client generated from OpenAPI, Vitest + MSW |
 
 ## Repository layout
 
@@ -116,6 +117,7 @@ Details: [process](ai-news-digest/docs/04-prozess-bpmn.md), [architecture and pa
 ai-news-digest/
   src/main/java/        de.fuechsle.ainewsletter (packages in docs/02-architektur.md)
   src/main/resources/   processes/digest-run.bpmn, prompts/, templates/, db/migration/
+  frontend/             React UI (served by Caddy from frontend/dist)
   docker/               Caddy, PostgreSQL init, smoke test
   infra/terraform/      AWS infrastructure
   infra/server/         deploy, backup and SSM helper scripts
@@ -125,20 +127,21 @@ ai-news-digest/
 
 ## Run it locally
 
-Requirements: Java 21, Docker. In `ai-news-digest/`:
+Requirements: Java 21, Node 24, Docker. In `ai-news-digest/`:
 
 ```bash
 cp .env.example .env              # add your Anthropic API key
-docker compose up -d              # PostgreSQL, Mailpit, Gotenberg
+docker compose up -d              # PostgreSQL, Keycloak, Mailpit, Gotenberg
 ./mvnw clean verify               # build, tests, coverage (Docker must run)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+cd frontend && npm ci && npm run dev   # UI on http://localhost:5173
 ```
 
-Models and topics are database rows; until the UI exists, they are added with SQL. A run is started with `POST /dev/topics/{topicId}/runs` (profile `dev` only), and the mail shows up in Mailpit at http://localhost:8025. The full walkthrough, including the `eval` profile that exports results and search traces for prompt work, is in the runbook [lokaler-testlauf.md](ai-news-digest/docs/betrieb/lokaler-testlauf.md).
+Sign in with the local test users `admin` / `admin-local-only` or `viewer` / `viewer-local-only`. Models, topics, schedules and recipients are managed in the UI. A run is started with `POST /dev/topics/{topicId}/runs` (profile `dev` only), and the mail shows up in Mailpit at http://localhost:8025. The full walkthrough, including the `eval` profile that exports results and search traces for prompt work, is in the runbook [lokaler-testlauf.md](ai-news-digest/docs/betrieb/lokaler-testlauf.md).
 
 ## Deployment
 
-- **CI** (`ci.yml`): build, tests, coverage thresholds, formatting, dependency review, image build with Trivy scan and a Compose smoke test.
+- **CI** (`ci.yml`): backend and frontend build, tests, coverage thresholds, lint and formatting, dependency review, image build with Trivy scan and a Compose smoke test.
 - **CD** (`cd.yml`): after a green CI on `main`, it waits for approval in the GitHub environment `prod`, builds the arm64 image, pushes it to ECR, deploys it via SSM, runs an HTTPS smoke test and rolls back to the previous release if anything fails. AWS access uses OIDC only, no stored keys.
 - **Infrastructure** (`infra.yml`): Terraform plan on pull requests, apply by hand with approval.
 

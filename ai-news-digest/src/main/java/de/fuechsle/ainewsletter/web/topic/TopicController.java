@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.List;
 import java.util.Set;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -37,7 +38,8 @@ public class TopicController {
 
   @GetMapping
   public PagedModel<TopicResponse> list(
-      @SortDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+      @ParameterObject @SortDefault(sort = "name", direction = Sort.Direction.ASC)
+          Pageable pageable) {
     return new PagedModel<>(topics.list(pageable).map(TopicResponse::from));
   }
 
