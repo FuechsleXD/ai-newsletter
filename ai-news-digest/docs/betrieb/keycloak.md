@@ -18,6 +18,7 @@ aws secretsmanager put-secret-value --secret-id newsdigest/prod/keycloak/admin -
 
 3. CD starten (Actions → CD → Run workflow) bzw. das CD des Merges freigeben. `deploy.sh` legt Datenbank und Benutzer `keycloak` an (`02-create-keycloak-db.sh`, idempotent), Keycloak importiert beim ersten Start den Realm aus `infra/keycloak/realm-newsdigest.json`. Der erste Start dauert ein bis zwei Minuten.
 4. Prüfen: https://fuechslexd.com/auth/realms/newsdigest/.well-known/openid-configuration zeigt `"issuer":"https://fuechslexd.com/auth/realms/newsdigest"`; https://fuechslexd.com/api/v1/topics antwortet ohne Token mit 401. Der Smoke-Test des CD prüft beides.
+5. Adresse der Admin-Konsole setzen (einmalig, Instanz muss laufen): `infra/server/keycloak-console-url.sh <instanz-id>` (Git Bash, aus `ai-news-digest/`, mit `AWS_PROFILE`). Setzt die Frontend-URL des Realms `master` auf `http://localhost:8180/auth`. Ohne sie meldet die Konsole "Timeout when waiting for 3rd party check iframe message": Sie meldet sich über den Realm `master` an, und dessen öffentliche Adresse `https://<domain>/auth/realms/master` beantwortet Caddy absichtlich mit 404. Der Realm `newsdigest` behält seinen öffentlichen Issuer. Die Einstellung liegt in der Keycloak-Datenbank und übersteht Deployments.
 
 ## Admin-Konsole öffnen
 Voraussetzung: AWS CLI mit Profil und das [Session Manager Plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) lokal installiert. Läuft die Instanz nicht (Zeitfenster), vorher `infra/cd/instance-power.sh start "$INSTANCE"` und danach wieder `stop` (`zeitfenster.md`).
@@ -32,12 +33,12 @@ Solange die Sitzung offen ist: http://localhost:8180/auth/admin, Anmeldung im Re
 In der Konsole oben links den Realm **newsdigest** wählen, dann **Users → Add user**:
 
 1. Benutzername, **Mailadresse, Vor- und Nachname** (alle Pflicht, sonst verlangt Keycloak beim Login erst das Vervollständigen des Profils), "Email verified" an
-2. **Required user actions:** "Configure OTP" (Zwei-Faktor für ADMIN ist Pflicht, `06-security.md`) und "Update Password"
-3. Speichern; **Credentials → Set password** mit einem Startpasswort, "Temporary" an
-4. **Role mapping → Assign role → Filter by realm roles:** `ADMIN` (bzw. `VIEWER` für Leser; dort ist OTP freiwillig)
-5. Testen: https://fuechslexd.com/auth/realms/newsdigest/account → anmelden, neues Passwort (mindestens 12 Zeichen), Authenticator-App einrichten
+2. Optional **Required user actions:** "Configure OTP" für Zwei-Faktor (freiwillig, auch für ADMIN, `06-security.md`), unten **Save**
+3. **Credentials → Set password:** das endgültige Passwort mit "Temporary" aus; oder ein Startpasswort mit "Temporary" an, dann verlangt Keycloak beim ersten Login ein neues
+4. **Role mapping → Assign role → Filter by realm roles:** `ADMIN` (bzw. `VIEWER` für Leser)
+5. Testen: https://fuechslexd.com/auth/realms/newsdigest/account → anmelden (Passwort mindestens 12 Zeichen); mit "Configure OTP" danach die Authenticator-App einrichten
 
-Danach den temporären Konsolen-Admin ersetzen: im Realm **master** einen eigenen Benutzer mit Mailadresse, Vor- und Nachname anlegen, Rolle `admin` zuweisen, "Configure OTP" als Pflichtaktion, mit ihm anmelden und `temp-admin` löschen. Das Secret `keycloak/admin` wird danach nicht mehr gebraucht; Keycloak legt den temporären Admin nur auf einer leeren Datenbank an.
+Danach den temporären Konsolen-Admin ersetzen: im Realm **master** einen eigenen Benutzer mit Mailadresse, Vor- und Nachname anlegen, Rolle `admin` zuweisen, mit ihm anmelden und `temp-admin` löschen. Zwei-Faktor für den Konsolen-Admin ist freiwillig: Die Konsole ist nur über die SSM-Portweiterleitung erreichbar, die schon AWS-Zugangsdaten verlangt (Entscheidung vom 01.12.2026). Das Secret `keycloak/admin` wird danach nicht mehr gebraucht; Keycloak legt den temporären Admin nur auf einer leeren Datenbank an.
 
 ## Realm ändern
 Keycloak importiert `realm-newsdigest.json` nur, wenn der Realm noch nicht existiert. Spätere Änderungen an der Datei kommen nicht von selbst in Produktion:
@@ -64,5 +65,6 @@ Danach den Dump mit `pg_restore -U postgres -d keycloak --exit-on-error` einspie
 | Keycloak wird nicht `healthy` | Log in CloudWatch (`/newsdigest/prod`, Stream `...keycloak...`); häufig falsches DB-Passwort: das Secret wurde geändert, ohne neu zu deployen (`deploy.sh` setzt das Passwort bei jedem Lauf) |
 | Login: "Invalid parameter: redirect_uri" | Die UI-Adresse passt nicht zu den Redirect-URIs des Clients `newsdigest-ui` |
 | API antwortet trotz gültigem Token mit 401 | Issuer im Token passt nicht zu `NEWSDIGEST_AUTH_ISSUER` (`https://<domain>/auth/realms/newsdigest`); Grund steht im Header `WWW-Authenticate` |
-| Im Backup-Bucket fehlt `keycloak-<zeitpunkt>.dump` neben `newsdigest-...` | Bis zum Fix nach Schritt 20b übersprang `backup.sh` den Dump, wenn die Prüfung auf die Datenbank scheiterte; seitdem bricht das Backup in dem Fall ab. Log des Backups auf der Instanz: `journalctl -u newsdigest-backup.service -u newsdigest-backup-on-stop.service` |
+| Konsole: "Timeout when waiting for 3rd party check iframe message" | Frontend-URL des Realms `master` fehlt (Schritt 5 oben); Prüfen: `http://localhost:8180/auth/realms/master/.well-known/openid-configuration` muss `http://localhost:8180/auth/realms/master` als Issuer zeigen |
+| Keycloak-Dump scheinbar nicht im Backup-Bucket | `aws s3 ls` sortiert nach Namen, `keycloak-...` steht vor `newsdigest-...`; gezielt suchen mit `aws s3 ls s3://<backup-bucket>/postgres/keycloak-`. Log des Backups auf der Instanz: `journalctl -u newsdigest-backup.service -u newsdigest-backup-on-stop.service` |
 | Benutzer nach Fehlversuchen gesperrt | Brute-Force-Schutz, Sperre endet nach höchstens 15 min; in der Konsole unter Users → Benutzer → "Unlock" sofort |
