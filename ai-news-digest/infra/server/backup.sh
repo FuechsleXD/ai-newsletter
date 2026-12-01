@@ -26,10 +26,15 @@ dump() {
 }
 
 dump newsdigest
-# The Keycloak database exists from roadmap step 20b on
-if docker exec "$container" psql -U postgres -tAc \
-  "SELECT 1 FROM pg_database WHERE datname = 'keycloak'" | grep -q 1; then
+# The Keycloak database exists from roadmap step 20b on. The answer goes into a variable instead
+# of a pipe into "grep -q": with pipefail an early exit of grep can make the check false, and a
+# failing psql (database shutting down) must stop the backup instead of skipping the dump.
+keycloak_exists="$(docker exec "$container" psql -U postgres -tAc \
+  "SELECT count(*) FROM pg_database WHERE datname = 'keycloak'")"
+if [[ "$keycloak_exists" == "1" ]]; then
   dump keycloak
+else
+  echo "No Keycloak database, skipping its dump"
 fi
 
 aws cloudwatch put-metric-data --namespace NewsDigest --metric-name BackupSucceeded --value 1

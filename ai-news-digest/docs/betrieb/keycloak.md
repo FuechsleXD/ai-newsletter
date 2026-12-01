@@ -47,7 +47,7 @@ Keycloak importiert `realm-newsdigest.json` nur, wenn der Realm noch nicht exist
 - Die Datei bleibt die Quelle; jede Änderung zuerst dort, dann lokal prüfen (`docker compose up -d --force-recreate keycloak`), dann in Produktion übernehmen
 
 ## Backup und Wiederherstellung
-`backup.sh` sichert die Datenbank `keycloak` zusammen mit `newsdigest` als `postgres/keycloak-<zeitpunkt>.dump` im Backup-Bucket. Wiederherstellen wie in `wiederherstellung.md`, Variante A, mit Container `keycloak` statt `app` und Datenbank `keycloak` (Eigentümer `keycloak`):
+`backup.sh` sichert die Datenbank `keycloak` zusammen mit `newsdigest` als `postgres/keycloak-<zeitpunkt>.dump` im Backup-Bucket. Scheitert schon die Prüfung, ob die Datenbank existiert (z. B. weil PostgreSQL gerade herunterfährt), bricht das Backup ab und meldet keinen Erfolg; der Alarm `newsdigest-prod-backup-missing` greift dann wie bei jedem gescheiterten Backup. Wiederherstellen wie in `wiederherstellung.md`, Variante A, mit Container `keycloak` statt `app` und Datenbank `keycloak` (Eigentümer `keycloak`):
 
 ```bash
 infra/server/run-on-server.sh "$INSTANCE" \
@@ -64,4 +64,5 @@ Danach den Dump mit `pg_restore -U postgres -d keycloak --exit-on-error` einspie
 | Keycloak wird nicht `healthy` | Log in CloudWatch (`/newsdigest/prod`, Stream `...keycloak...`); häufig falsches DB-Passwort: das Secret wurde geändert, ohne neu zu deployen (`deploy.sh` setzt das Passwort bei jedem Lauf) |
 | Login: "Invalid parameter: redirect_uri" | Die UI-Adresse passt nicht zu den Redirect-URIs des Clients `newsdigest-ui` |
 | API antwortet trotz gültigem Token mit 401 | Issuer im Token passt nicht zu `NEWSDIGEST_AUTH_ISSUER` (`https://<domain>/auth/realms/newsdigest`); Grund steht im Header `WWW-Authenticate` |
+| Im Backup-Bucket fehlt `keycloak-<zeitpunkt>.dump` neben `newsdigest-...` | Bis zum Fix nach Schritt 20b übersprang `backup.sh` den Dump, wenn die Prüfung auf die Datenbank scheiterte; seitdem bricht das Backup in dem Fall ab. Log des Backups auf der Instanz: `journalctl -u newsdigest-backup.service -u newsdigest-backup-on-stop.service` |
 | Benutzer nach Fehlversuchen gesperrt | Brute-Force-Schutz, Sperre endet nach höchstens 15 min; in der Konsole unter Users → Benutzer → "Unlock" sofort |
