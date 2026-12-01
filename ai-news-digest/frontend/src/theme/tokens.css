@@ -1,0 +1,100 @@
+/*
+ * Design tokens (docs/08-ui-design.md, section 2): color.primary -> --color-primary.
+ * @theme registers them with Tailwind (bg-primary, text-text-muted ...); the light values are the
+ * base, html.dark overrides them. Components use only these variables, never fixed colors.
+ */
+@theme {
+  --color-background: #f6faf8;
+  --color-surface: #ffffff;
+  --color-chrome: #ffffff;
+  --color-hover: #eef5f1;
+  --color-border: #d5e6df;
+  --color-border-input: #6f8f82;
+  --color-text: #10251f;
+  --color-text-muted: #4b635b;
+  --color-primary: #4d7c0f;
+  --color-on-primary: #ffffff;
+  --color-primary-text: #3f6212;
+  --color-nav-active: #ecfccb;
+  --color-nav-active-text: #3f6212;
+  --color-secondary: #0f766e;
+  --color-danger: #b91c1c;
+  --color-on-danger: #ffffff;
+
+  --color-success-bg: #dcfce7;
+  --color-success-text: #166534;
+  --color-warning-bg: #fef3c7;
+  --color-warning-text: #92400e;
+  --color-error-bg: #fee2e2;
+  --color-error-text: #991b1b;
+  --color-info-bg: #dbeafe;
+  --color-info-text: #1e40af;
+
+  /* Topic colors: accent (bars, borders, dots) and text shade */
+  --color-topic-1: #3b82f6;
+  --color-topic-2: #22c55e;
+  --color-topic-3: #a855f7;
+  --color-topic-4: #f97316;
+  --color-topic-5: #ef4444;
+  --color-topic-6: #14b8a6;
+  --color-topic-1-text: #1d4ed8;
+  --color-topic-2-text: #15803d;
+  --color-topic-3-text: #7e22ce;
+  --color-topic-4-text: #c2410c;
+  --color-topic-5-text: #b91c1c;
+  --color-topic-6-text: #0f766e;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+html.dark {
+  --color-background: #0b1712;
+  --color-surface: #112a20;
+  --color-chrome: #07110d;
+  --color-hover: #163428;
+  --color-border: #1f4436;
+  --color-border-input: #3d6b59;
+  --color-text: #dcefe6;
+  --color-text-muted: #9fbfb2;
+  --color-primary: #84cc16;
+  --color-on-primary: #0b1f05;
+  --color-primary-text: #a3e635;
+  --color-nav-active: #173a2e;
+  --color-nav-active-text: #d9f99d;
+  --color-secondary: #2dd4bf;
+  --color-danger: #b91c1c;
+  --color-on-danger: #ffffff;
+
+  --color-success-bg: #14532d;
+  --color-success-text: #bbf7d0;
+  --color-warning-bg: #713f12;
+  --color-warning-text: #fde68a;
+  --color-error-bg: #7f1d1d;
+  --color-error-text: #fecaca;
+  --color-info-bg: #1e3a8a;
+  --color-info-text: #bfdbfe;
+
+  --color-topic-1: #60a5fa;
+  --color-topic-2: #4ade80;
+  --color-topic-3: #c084fc;
+  --color-topic-4: #fb923c;
+  --color-topic-5: #f87171;
+  --color-topic-6: #2dd4bf;
+  --color-topic-1-text: #60a5fa;
+  --color-topic-2-text: #4ade80;
+  --color-topic-3-text: #c084fc;
+  --color-topic-4-text: #fb923c;
+  --color-topic-5-text: #f87171;
+  --color-topic-6-text: #2dd4bf;
+
+  color-scheme: dark;
+}
+
+html:not(.dark) {
+  color-scheme: light;
+}

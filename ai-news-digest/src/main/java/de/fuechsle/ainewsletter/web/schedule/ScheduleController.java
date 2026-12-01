@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -41,7 +42,8 @@ public class ScheduleController {
 
   @GetMapping
   public PagedModel<ScheduleResponse> list(
-      @SortDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+      @ParameterObject @SortDefault(sort = "name", direction = Sort.Direction.ASC)
+          Pageable pageable) {
     return new PagedModel<>(schedules.list(pageable).map(ScheduleResponse::from));
   }
 

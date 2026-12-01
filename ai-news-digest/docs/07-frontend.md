@@ -3,19 +3,28 @@
 Look & Feel steht separat in `08-ui-design.md`.
 
 ## Technik
-- Ordner `frontend/`, React + TypeScript (strict) + Vite, Node-Version in `.nvmrc`
+Stand nach den Roadmap-Schritten 22–24.
+
+- Ordner `frontend/`, React 19 + TypeScript 5.9 (strict, `noUncheckedIndexedAccess`) + Vite, Node-Version in `.nvmrc` (24). TypeScript 7 (native) geht noch nicht: `openapi-typescript` braucht die Compiler-API von TypeScript 5
 - Routing: React Router; Server-State: TanStack Query; Formulare: React Hook Form + Zod
 - UI: shadcn/ui (Komponenten werden per CLI ins Projekt kopiert und gehören zum eigenen Code) + Tailwind CSS; Tabellen mit TanStack Table, Icons mit lucide-react, Drag & Drop nur falls nötig nach Rückfrage
 - Komponenten aus shadcn/ui liegen in `src/components/ui/` und werden nur dort angepasst
-- API-Client und Typen aus OpenAPI generiert, keine handgeschriebenen DTO-Typen
+- API-Client und Typen aus OpenAPI generiert, keine handgeschriebenen DTO-Typen: `openapi-typescript` erzeugt `src/api/schema.d.ts` aus der Kopie `openapi/newsdigest-api.json`, `openapi-fetch` ist der typisierte Client (`src/api/client.ts`: Token-Header, Fehler als `ApiError` mit Problem Details, Paging als `page`/`size`/`sort`); die Query-Hooks je Ressource liegen in `src/api/queries.ts`
+- Nach einer Änderung der API die Kopie und die Typen erneuern: im Backend `./mvnw test -Dtest=OpenApiTest -Dopenapi.write=true`, dann im Frontend `npm run api:generate`. `OpenApiTest` schlägt fehl, solange die Kopie veraltet ist
+- Anmeldung: `oidc-client-ts` mit `react-oidc-context`, Authorization Code + PKCE gegen den Realm `newsdigest` (Client `newsdigest-ui`); Rückkehr über `/login/callback` (nicht unter `/auth`, das gehört in Produktion Keycloak). Tokens nur im Speicher; nach einem Neuladen meldet sich die App über die Keycloak-Sitzung selbst wieder an (ohne Passwort, höchstens alle 30 s, nur wenn der Tab angemeldet war). Rollen liest die UI aus `realm_access.roles` des Access Tokens, nur zum Ausblenden; die API prüft selbst
+- Sprachen mit `react-i18next` (`src/i18n/de.json`, `en.json`, gleiche Schlüssel, ein Test prüft das und jeden Schlüssel im Code); Theme über die Klasse `dark` am `html`-Element, gesetzt vor dem ersten Zeichnen (`public/theme-init.js`, eigene Datei wegen der CSP); beide Wahlen im `localStorage`
+- Seiten werden erst bei Bedarf geladen (`React.lazy`), der erste Download enthält nur Rahmen und Anmeldung
+- Code-Stil: oxlint (`.oxlintrc.json`) und Prettier (`.prettierrc.json`, mit Sortierung der Tailwind-Klassen), beides in `npm run lint`
 - Design-Tokens aus `08-ui-design.md` als CSS-Variablen in `src/theme/tokens.css`, in der Tailwind-Konfiguration referenziert; keine festen Farbwerte oder beliebigen Tailwind-Werte (`bg-[#...]`) in Komponenten
 - Ausgeliefert als statische Dateien über den Reverse Proxy, unter derselben Domain wie API und Engine-UI
 - Zwei Sprachen (Deutsch Standard, Englisch) mit `react-i18next`, Texte in `src/i18n/de.json` und `en.json`; zwei Themes (dunkel Standard, hell) über die Token-Variablen; beide Wahlen im `localStorage` (Festlegung in `08-ui-design.md`, Schritt 21)
 - Schriften Inter und JetBrains Mono als lokale Dateien im Frontend, Logo als verkleinerte WebP-Datei aus `docs/design/ui/fuchsLogo.png`
 
 ## Lokale Entwicklung
-- `npm run dev` startet Vite; Anfragen an `/api` und `/auth` leitet der Vite-Proxy an Backend bzw. lokalen Keycloak weiter, damit lokal dieselben Pfade gelten wie in Produktion
-- Lokaler Keycloak-Realm enthält Testbenutzer mit den Rollen `ADMIN` und `VIEWER`
+1. `docker compose up -d` (PostgreSQL, Keycloak, Mailpit, Gotenberg) und das Backend im Profil `dev` starten (`betrieb/lokaler-testlauf.md`)
+2. In `frontend/`: `npm ci`, dann `npm run dev` → http://localhost:5173. Vite leitet `/api` an das Backend weiter (gleiche Pfade wie in Produktion); angemeldet wird direkt am lokalen Keycloak `http://localhost:8180/realms/newsdigest` (ohne `/auth`, `VITE_OIDC_AUTHORITY` in `.env.development`)
+3. Testbenutzer des lokalen Realms: `admin` / `admin-local-only` (ADMIN), `viewer` / `viewer-local-only` (VIEWER)
+- Prüfungen wie in der CI: `npm run lint`, `npm run typecheck`, `npm test` (mit Coverage), `npm run build`
 
 ## Struktur
 ```
@@ -51,7 +60,7 @@ frontend/src/
 ## Engine-UI (CIB seven)
 - Ziel: Prozessinstanzen, Incidents und Jobs aus dem UI erreichbar
 - Webapps und Engine-REST kommen aus dem passenden CIB-seven-Starter; Artefakte und Pfade in der Doku prüfen, nicht raten
-- Stufe 1: Menüpunkt "Prozesse" öffnet die Engine-Webapp unter `/bpm` in einem neuen Tab (kein iframe)
+- Stufe 1: Menüpunkt "Prozesse" öffnet die Engine-Webapp unter `/bpm` in einem neuen Tab (kein iframe). Der Menüpunkt (nur ADMIN) gibt es seit Schritt 22; bis Schritt 25 zeigt `/bpm/` noch die Seite "nicht gefunden"
 - Gemeinsame Anmeldung über Keycloak (siehe ADR-010): die Engine-Webapp nutzt Spring Security OAuth2 Login (Single Sign-On) gegen denselben Realm, das Plugin `cibseven-keycloak` liefert Benutzer und Gruppen aus Keycloak an die Engine
 - Nur Benutzer mit Realm-Rolle `ADMIN` haben in der Engine Zugriff (Berechtigungen in der Engine aktiviert, Gruppe `ADMIN` erhält die nötigen Rechte)
 - Stufe 2 (später): eigene React-Ansichten für Instanzen und Incidents der `digestRun`-Läufe, verknüpft über `process_instance_id`

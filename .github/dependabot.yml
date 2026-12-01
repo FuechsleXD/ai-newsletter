@@ -1,4 +1,4 @@
-# Dependency updates (docs/11-deployment-cicd.md). npm is added once its directory exists (step 22).
+# Dependency updates (docs/11-deployment-cicd.md).
 version: 2
 
 updates:
@@ -33,6 +33,23 @@ updates:
       # ADR-012: CIB seven 3.0 is tested with Jackson 3.1.x, 3.2 is not supported.
       - dependency-name: tools.jackson*
         update-types: [version-update:semver-major, version-update:semver-minor]
+
+  # React UI (roadmap 22-24)
+  - package-ecosystem: npm
+    directory: /ai-news-digest/frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # openapi-typescript needs the compiler API of TypeScript 5; TypeScript 7 (native) lacks it
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /

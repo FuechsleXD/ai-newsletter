@@ -62,8 +62,9 @@ Keycloak ist der Identity Provider. Er verwaltet Benutzer, Passwörter und Rolle
 - Plugin-Version passend zu CIB seven wählen und Konfiguration in der Plugin-Doku prüfen; es ist eine Community-Erweiterung
 
 ### Tokens im Browser
-- OIDC-Client-Bibliothek im Frontend (z. B. `oidc-client-ts` mit `react-oidc-context`; Auswahl beim Frontend-Grundgerüst bestätigen)
-- Access Token nur im Speicher, nicht in `localStorage`; Erneuerung über Refresh Token (Rotation an)
+- OIDC-Client-Bibliothek im Frontend: `oidc-client-ts` mit `react-oidc-context` (seit Schritt 22)
+- Access und Refresh Token nur im Speicher (`InMemoryWebStorage`), weder in `localStorage` noch in `sessionStorage`; Erneuerung über Refresh Token (Rotation an). Nach einem Neuladen meldet sich die App über die Keycloak-Sitzung wieder an; im `sessionStorage` steht dafür nur ein Merker, kein Token
+- Rollen im Token steuern in der UI nur, was angezeigt wird; berechtigt ist, was die API prüft
 - Lebensdauer siehe `12-defaults.md`
 - Abmelden beendet auch die Keycloak-Sitzung
 
@@ -79,6 +80,7 @@ Prüfung auf Request- und Methoden-Ebene: `GET /api/**` für VIEWER und ADMIN, a
 - HTTPS über den Reverse Proxy (Caddy mit automatischem Let's-Encrypt-Zertifikat); das Backend lauscht nur lokal bzw. im Docker-Netz
 - HSTS, CSP, `X-Content-Type-Options`; Einbettung in Frames überall verboten (`frame-ancestors 'none'`), die Engine-UI öffnet in einem eigenen Tab. Ausnahme: die Mail-Vorschau (`/api/v1/runs/{id}/mail-preview`) hat ihre eigene CSP mit Sandbox und darf in einem Frame der eigenen UI erscheinen (`X-Frame-Options: SAMEORIGIN`)
 - Frontend, API und Engine-UI unter derselben Domain, daher kein CORS
+- CSP der UI (Caddy, seit Schritt 22): Skripte, Schriften, Bilder und Anfragen nur von der eigenen Domain (`connect-src 'self'` reicht auch für Keycloak unter `/auth`), kein Inline-Skript (`public/theme-init.js` ist eine eigene Datei), `object-src 'none'`, `frame-ancestors 'none'`. `style-src` erlaubt `'unsafe-inline'`: die UI-Bausteine setzen Positionen per Style-Attribut, und die Mail-Vorschau braucht ihre eigenen Styles. Die Vorschau läuft in einem Frame mit `sandbox` ohne Rechte (keine Skripte, kein Zugriff auf die Seite), KI-Texte erscheinen in der UI nur als Text, Links nur mit `http(s)` und `rel="noopener noreferrer"`
 - CSRF-Schutz überall, wo Cookie-Sessions genutzt werden (z. B. Engine-Webapp)
 - Server nur mit Ports 80/443 öffentlich; kein SSH aus dem Internet (Zugriff über AWS Systems Manager)
 

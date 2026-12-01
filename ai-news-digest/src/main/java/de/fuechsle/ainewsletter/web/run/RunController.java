@@ -10,6 +10,7 @@ import de.fuechsle.ainewsletter.service.RunCancellationService;
 import de.fuechsle.ainewsletter.service.RunQueryService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import java.time.LocalDate;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -73,7 +74,8 @@ public class RunController {
       @RequestParam(required = false) RunStatus status,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-      @SortDefault(sort = "startedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+      @ParameterObject @SortDefault(sort = "startedAt", direction = Sort.Direction.DESC)
+          Pageable pageable) {
     return new PagedModel<>(runs.list(topicId, status, from, to, pageable).map(RunResponse::from));
   }
 

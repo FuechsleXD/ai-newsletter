@@ -7,6 +7,7 @@ import de.fuechsle.ainewsletter.service.ModelService;
 import de.fuechsle.ainewsletter.web.ApiVersions;
 import jakarta.validation.Valid;
 import java.net.URI;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -39,7 +40,8 @@ public class ModelController {
       @RequestParam(required = false) Long providerId,
       @RequestParam(required = false) Boolean webSearch,
       @RequestParam(required = false) Boolean structuredOutput,
-      @SortDefault(sort = "displayName", direction = Sort.Direction.ASC) Pageable pageable) {
+      @ParameterObject @SortDefault(sort = "displayName", direction = Sort.Direction.ASC)
+          Pageable pageable) {
     return new PagedModel<>(
         models.list(providerId, webSearch, structuredOutput, pageable).map(ModelResponse::from));
   }

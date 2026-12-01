@@ -117,7 +117,7 @@ URL-Normalisierung: Kleinschreibung von Schema und Host, ohne Fragment, ohne Tra
 
 ## Code-Stil
 - Java: Formatierung mit Spotless (Google Java Format), Prüfung in `./mvnw verify`
-- Frontend: ESLint + Prettier, Prüfung in `npm run lint`
+- Frontend: oxlint (Linter der Vite-Vorlage, statt ESLint) + Prettier, Prüfung in `npm run lint`
 - `.editorconfig` im Root (UTF-8, LF, Einrückung)
 - Abhängigkeiten dafür gelten als freigegeben
 

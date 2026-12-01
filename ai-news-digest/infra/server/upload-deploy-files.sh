@@ -12,13 +12,19 @@ if [[ -n "$tag" && ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
   echo "Invalid image tag: $tag" >&2
   exit 1
 fi
+# The built React UI belongs to the release like the Compose files (npm run build in frontend/)
+if [[ ! -f frontend/dist/index.html ]]; then
+  echo "frontend/dist missing: build the UI first (cd frontend && npm ci && npm run build)" >&2
+  exit 1
+fi
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 
-mkdir -p "$staging/docker" "$staging/infra"
+mkdir -p "$staging/docker" "$staging/infra" "$staging/frontend"
 cp docker-compose.prod.yml docker-compose.aws.yml "$staging/"
 cp -r docker/caddy docker/postgres "$staging/docker/"
 cp -r infra/server infra/keycloak "$staging/infra/"
+cp -r frontend/dist "$staging/frontend/"
 
 # Git Bash on Windows: the AWS CLI is a Windows program and needs a Windows path
 # (MSYS_NO_PATHCONV=1 switches off the automatic conversion)

@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -40,7 +41,8 @@ public class ProviderController {
 
   @GetMapping
   public PagedModel<ProviderResponse> list(
-      @SortDefault(sort = "code", direction = Sort.Direction.ASC) Pageable pageable) {
+      @ParameterObject @SortDefault(sort = "code", direction = Sort.Direction.ASC)
+          Pageable pageable) {
     return new PagedModel<>(providers.list(pageable).map(this::response));
   }
 

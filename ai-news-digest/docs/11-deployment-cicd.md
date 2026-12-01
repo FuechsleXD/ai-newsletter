@@ -19,7 +19,7 @@
 - Genau eine App-Instanz: der Scheduler läuft nur einmal; der Teilindex in der DB schützt zusätzlich
 - Öffentlich nur Ports 80/443 (Caddy); Backend, Actuator und DB nur im Docker-Netz bzw. privat
 - Kosten vor dem Aufbau mit dem AWS-Preisrechner schätzen
-- Solange die Security (Roadmap Schritt 20) nicht umgesetzt ist, veröffentlicht Caddy nur eine statische Platzhalterseite und den Health-Check; API, Engine-UI und Dev-Endpunkte sind von außen nicht erreichbar
+- Caddy veröffentlicht die React-UI, die API, die Login-Pfade von Keycloak und den Health-Check; Engine-UI (bis Schritt 25), Actuator und Dev-Endpunkte sind von außen nicht erreichbar
 - Container-Logs gehen per Docker-Log-Treiber `awslogs` nach CloudWatch (Aufbewahrung siehe Defaults)
 - Betriebssystem-Updates der Instanz über AWS Systems Manager Patch Manager (wöchentliches Wartungsfenster)
 - SES: Bounces und Beschwerden werden per SNS (Topic der Alarme) an den Betreiber gemeldet, die Weiterleitung per Mail ist aus; betroffene Empfänger deaktiviere ich manuell (Runbook `docs/betrieb/alarme.md`)
@@ -34,13 +34,13 @@
 ## Docker
 - `Dockerfile` im Projektordner, mehrstufig: Build mit `eclipse-temurin` JDK 21 (Alpine) und Maven-Wrapper ohne Tests (die laufen im CI-Job `backend`), Runtime mit `eclipse-temurin` JRE 21 (Alpine); beide Tags fest gepinnt und für amd64 und arm64 (Graviton) verfügbar
 - Spring-Boot-Layered-Jar (`-Djarmode=tools extract --layers`), Nicht-Root-Benutzer `app` (UID 10001), keine Secrets im Image (`.dockerignore` lässt nur Wrapper, `pom.xml` und `src/main` durch), `HEALTHCHECK` gegen den internen Actuator, `-XX:MaxRAMPercentage=75`
-- Frontend-Build als eigenes Image oder Artefakt für Caddy
+- Frontend-Build als Artefakt für Caddy: CD baut `frontend/dist` und lädt es mit den Deploy-Dateien hoch (`releases/<tag>/frontend/dist`), Caddy liefert es aus `/srv` aus; ein Rollback bringt die passende UI mit
 - `docker-compose.yml` für lokal: PostgreSQL, Mailpit (lokaler Mailserver zum Ansehen der Mails), Gotenberg, Keycloak mit Realm-Import und Testbenutzern (nur lokal); S3-Ersatz nur nach Rückfrage
 - `docker-compose.prod.yml` für den Server: App (Profil `prod`: KI-Keys aus dem Secrets Manager, PDFs in S3, SES-SMTP), Caddy, PostgreSQL, Gotenberg und seit Schritt 20b Keycloak (Runbook `docs/betrieb/keycloak.md`); Log-Treiber `awslogs` über `docker-compose.aws.yml`
   - Caddy bindet das Verzeichnis `docker/caddy` ein (nicht die einzelne Datei) und wird von `deploy.sh` nach jedem Deployment neu geladen: Compose erzeugt einen Container nur neu, wenn sich seine eigenen Einstellungen ändern, nicht eine eingebundene Datei
   - Werte aus einer nicht eingecheckten Env-Datei (Vorlage `.env.prod.example`), Pflichtwerte mit `${VAR:?}`; das App-Image kommt per `APP_IMAGE` mit festem Tag
   - Netze: `edge` (Caddy, App, Keycloak; Internet für KI-Anbieter und Mail) und `backend` (`internal: true`: App, Keycloak, PostgreSQL, Gotenberg ohne Internetzugang); veröffentlicht sind nur 80/443 von Caddy, die Keycloak-Konsole nur auf `127.0.0.1:8180` der Instanz (SSM-Portweiterleitung)
-  - Caddy (`docker/caddy/Caddyfile`): HTTPS für `DOMAIN`; `/health` auf `/actuator/health` der App (Management-Port 8081), `/api/*` auf die App, `/auth/realms/newsdigest/*` und `/auth/resources/*` auf Keycloak, alles andere unter `/auth` 404 (Konsole, Master-Realm), sonst die Platzhalterseite `docker/caddy/site/`; HSTS, `nosniff` und `Referrer-Policy` überall, CSP und `DENY` für die Platzhalterseite (API und Keycloak setzen ihre eigenen)
+  - Caddy (`docker/caddy/Caddyfile`): HTTPS für `DOMAIN`; `/health` auf `/actuator/health` der App (Management-Port 8081), `/api/*` auf die App, `/auth/realms/newsdigest/*` und `/auth/resources/*` auf Keycloak, alles andere unter `/auth` 404 (Konsole, Master-Realm), sonst die React-UI aus `frontend/dist` (unbekannte Pfade bekommen `index.html`, die App routet im Browser; Dateien unter `/assets/` mit Hash im Namen ein Jahr cachebar, `index.html` immer frisch); HSTS, `nosniff` und `Referrer-Policy` überall, CSP (nur eigene Domain für Skripte, Schriften und Anfragen; Inline-Styles erlaubt, siehe `06-security.md`), `DENY` und `Permissions-Policy` für die UI (API und Keycloak setzen ihre eigenen)
   - Keycloak: Produktionsmodus hinter `/auth`, Datenbank `keycloak` (legt `deploy.sh` bzw. auf leerem Volume `docker/postgres/init/02-create-keycloak-db.sh` an), Realm-Import aus `infra/keycloak/`, Healthcheck über die OpenID-Konfiguration des Realms (die Readiness des Management-Ports meldet schon UP, während Keycloak noch startet und mit 503 antwortet); die App holt die Schlüssel intern (`http://keycloak:8080/...`), der Issuer ist die öffentliche Adresse
   - Lokal ausprobieren: `docs/betrieb/prod-compose-lokal.md`
 - Instanzgröße: Speicherbedarf von App, Keycloak, PostgreSQL und Gotenberg zusammen beachten; nach dem ersten Deployment mit echten Werten prüfen. Seit Schritt 20b Speichergrenzen: App 1,5 GB (JVM davon 75 %), Keycloak 768 MB (70 %); PostgreSQL und Gotenberg ohne Grenze
@@ -50,7 +50,7 @@
 Workflows und `dependabot.yml` liegen im Repo-Root (`.github/`), weil GitHub sie nur dort liest; das Projekt selbst liegt im Unterordner `ai-news-digest/`, die Jobs arbeiten mit `working-directory: ai-news-digest`.
 
 ### `ci.yml` – bei Pull Requests und Push auf `main`
-Stand nach Roadmap-Schritt 2: Job `backend` (Punkt 1 und 5, Formatierung über Spotless in `verify`, Coverage-Tabelle in der Job-Zusammenfassung, Berichte als Artefakt `backend-reports`) und Job `dependency-review` (Punkt 4, nur bei Pull Requests, schlägt ab Schweregrad `high` fehl). Seit Schritt 10 zusätzlich Job `image` (Punkt 3): App-Image bauen (ohne Push), Trivy-Scan (fixbare `CRITICAL`-Funde im App-Image machen die CI rot; `HIGH` des App-Images und die fremden Images aus `docker-compose.prod.yml` nur als Bericht in der Job-Zusammenfassung, weil sie nur ein Image-Update behebt) und Smoke-Test `docker/smoke-test.sh` (Compose-Verbund mit `DOMAIN=localhost` starten, `/health` und Platzhalter erreichbar, Actuator, API und Dev-Endpunkte nicht). Frontend (Punkt 2) folgt in Schritt 22, CodeQL vorerst nicht.
+Stand nach Roadmap-Schritt 2: Job `backend` (Punkt 1 und 5, Formatierung über Spotless in `verify`, Coverage-Tabelle in der Job-Zusammenfassung, Berichte als Artefakt `backend-reports`) und Job `dependency-review` (Punkt 4, nur bei Pull Requests, schlägt ab Schweregrad `high` fehl). Seit Schritt 10 zusätzlich Job `image` (Punkt 3): App-Image bauen (ohne Push), Trivy-Scan (fixbare `CRITICAL`-Funde im App-Image machen die CI rot; `HIGH` des App-Images und die fremden Images aus `docker-compose.prod.yml` nur als Bericht in der Job-Zusammenfassung, weil sie nur ein Image-Update behebt) und Smoke-Test `docker/smoke-test.sh` (Compose-Verbund mit `DOMAIN=localhost` starten, `/health` und UI erreichbar, Actuator, API und Dev-Endpunkte nicht; der Job baut dafür vorher die UI). Seit Schritt 22–24 Job `frontend` (Punkt 2): `npm ci`, oxlint und Prettier, Typecheck, Tests mit Coverage (Tabelle in der Job-Zusammenfassung, Bericht als Artefakt `frontend-coverage`), Build. CodeQL vorerst nicht.
 
 1. Backend: JDK 21 mit Maven-Cache, `./mvnw -B clean verify`, JaCoCo-Prüfung, Berichte als Artefakt
 2. Frontend: Node laut `.nvmrc`, `npm ci`, Lint, Typecheck, Tests mit Coverage, Build
@@ -60,7 +60,7 @@ Stand nach Roadmap-Schritt 2: Job `backend` (Punkt 1 und 5, Formatierung über S
 
 ### Abhängigkeiten aktuell halten
 - `.github/dependabot.yml` für Maven, npm, Docker-Images (Dockerfile und Compose), GitHub Actions und Terraform-Provider, wöchentlich, gruppiert
-- Eingerichtet sind bisher Maven, GitHub Actions, Compose (beide Compose-Dateien) und Dockerfile (ohne Sprünge der Java-Hauptversion); npm und Terraform kommen dazu, sobald es die Ordner gibt (Schritte 22, 11)
+- Eingerichtet sind Maven, GitHub Actions, Compose (beide Compose-Dateien), Dockerfile (ohne Sprünge der Java-Hauptversion), Terraform und seit Schritt 22 npm (`frontend/`, ohne Sprung auf TypeScript 7: `openapi-typescript` braucht die Compiler-API von TypeScript 5)
 - Ignoriert werden (ADR-012): Spring-Boot-Sprünge über 4.1.x hinaus, solange CIB seven keine neuere Linie unterstützt, und Jackson 3.2+
 - Ebenfalls ignoriert: neue Hauptversionen von PostgreSQL; ein Wechsel braucht Dump und Restore der Daten und wird bewusst geplant (Image-Tag in Compose, Testcontainers und Produktion gemeinsam ändern)
 

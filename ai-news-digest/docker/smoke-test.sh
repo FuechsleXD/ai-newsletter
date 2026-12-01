@@ -53,13 +53,14 @@ expect() {
 }
 
 expect "Health check" 200 /health '"status":"UP"'
-expect "Placeholder page" 200 / "AI News Digest"
-# Not published: unknown paths get the placeholder page, never the app
-expect "Actuator not public" 200 /actuator/env "Diese Seite befindet sich im Aufbau"
-expect "Dev endpoint not public" 200 /dev/topics/1/runs "Diese Seite befindet sich im Aufbau"
+expect "React UI" 200 / '<div id="root">'
+expect "UI route served by the UI" 200 /topics/1 '<div id="root">'
+# Not published: unknown paths get the UI's index.html, never the app
+expect "Actuator not public" 200 /actuator/env '<div id="root">'
+expect "Dev endpoint not public" 200 /dev/topics/1/runs '<div id="root">'
 # API only with a token (roadmap 20)
 expect "API needs a token" 401 /api/v1/topics '"title":"Nicht angemeldet"'
-expect "Engine not public" 200 /engine-rest/process-definition "Diese Seite befindet sich im Aufbau"
+expect "Engine not public" 200 /engine-rest/process-definition '<div id="root">'
 # Realm with the public issuer; admin console and master realm stay internal
 expect "Realm" 200 /auth/realms/newsdigest/.well-known/openid-configuration \
   '"issuer":"https://localhost/auth/realms/newsdigest"'

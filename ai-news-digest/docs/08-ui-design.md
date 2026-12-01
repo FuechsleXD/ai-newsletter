@@ -87,7 +87,7 @@ Skizze: Seitenleiste links, Kopfbereich oben, Inhalt rechts daneben.
 | Tabellen/Listen | Zeilen statt Karten, kompakte Dichte (Zeilenhöhe 40 px), Kopfzeile in `color.textMuted`, Zeile beim Überfahren leicht hervorgehoben, Sortierung und Filter oben; mobil als gestapelte Zeilen |
 | Formulare | eine Spalte, Labels oben, Hilfetext darunter, Feldfehler direkt am Feld (aus Problem Details); Aktionen unten rechts: Hauptaktion `primary`, "Abbrechen" als Umriss-Button |
 | Status-Anzeige von Läufen | Badge mit Farbe **und** Text je `RunStatus`: Läuft (`RUNNING`, info), Fertig (`COMPLETED`, success), Keine News (`NO_NEWS`, neutral: `color.surface` mit Rand), Fehler (`FAILED`, error), Budget erschöpft (`SKIPPED_BUDGET`, warning), Abgebrochen (`CANCELLED`, warning) |
-| Drag & Drop der Modell-Reihenfolge | zunächst ohne: Reihenfolge mit Pfeil-Knöpfen hoch/runter (per Tastatur bedienbar); Drag & Drop nur, falls das nicht reicht und nach Rückfrage (neue Dependency) |
+| Auswahl der Recherche-Modelle | Liste mit Checkboxen; eine Reihenfolge gibt es nicht (die API speichert eine Menge, die Modelle laufen parallel), daher weder Drag & Drop noch Pfeil-Knöpfe |
 | Dialoge | zentriert, 12 px Radius, Bestätigung bei Deaktivieren, Löschen und "Jetzt ausführen"; zerstörende Aktion als roter Button |
 | Benachrichtigungen (Erfolg/Fehler) | Toasts unten rechts, verschwinden nach 5 s, Fehler bleiben bis zum Schließen |
 | Leerzustände | Icon + kurzer Text + Aktion (z. B. "Noch keine Topics" + "Topic anlegen") |

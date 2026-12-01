@@ -123,6 +123,22 @@ jobs:
           docker build -t "$ECR:$TAG" .
           docker push "$ECR:$TAG"
 
+      # The UI belongs to the release: built here, uploaded with the deploy files
+      - name: Set up Node
+        if: env.NEW_RELEASE == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ai-news-digest/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ai-news-digest/frontend/package-lock.json
+
+      - name: Build the UI
+        if: env.NEW_RELEASE == 'true'
+        working-directory: ai-news-digest/frontend
+        env:
+          UI_COMMIT: ${{ env.TAG }}
+        run: npm ci && npm run build
+
       # Only for a new release: a redeploy of an old tag keeps the current deploy files
       - name: Upload deploy files
         if: env.NEW_RELEASE == 'true'
