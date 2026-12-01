@@ -92,7 +92,7 @@ services:
   # not exist yet. The admin console is reachable only on the instance (127.0.0.1:8180, via an SSM
   # port forward), never through Caddy.
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1
+    image: quay.io/keycloak/keycloak:26.8.2-3
     restart: unless-stopped
     command: ["start", "--import-realm"]
     mem_limit: 768m
@@ -140,7 +140,7 @@ services:
 
   # Renders the PDF (ADR-008); same restrictions as locally, no internet access (backend network)
   gotenberg:
-    image: gotenberg/gotenberg:8.40.0-chromium
+    image: gotenberg/gotenberg:9.10.3-chromium
     restart: unless-stopped
     command:
       - gotenberg

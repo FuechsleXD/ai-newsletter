@@ -33,7 +33,7 @@ services:
   # Renders the PDF (ADR-008). Chromium only reads the files sent with the request: public and
   # private IPs are denied, JavaScript, downloadFrom and webhooks are disabled.
   gotenberg:
-    image: gotenberg/gotenberg:8.40.0-chromium
+    image: gotenberg/gotenberg:9.10.3-chromium
     command:
       - gotenberg
       - --chromium-deny-public-ips=true
@@ -49,7 +49,7 @@ services:
   # Admin console: http://localhost:8180 (bootstrap admin from .env). Test users of the realm:
   # admin / admin-local-only (ADMIN) and viewer / viewer-local-only (VIEWER), local only.
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1
+    image: quay.io/keycloak/keycloak:26.8.2-3
     command: ["start-dev", "--import-realm", "--http-port=8180"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
