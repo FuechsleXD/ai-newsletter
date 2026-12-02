@@ -22,6 +22,7 @@ Diese Dateien sind die fachliche und technische Grundlage für die Umsetzung. Si
 | `offene-punkte.md` | Noch nicht getroffene Entscheidungen | Bevor ein betroffener Bereich gebaut wird |
 | `entscheidungen/` | Architecture Decision Records (ADR) | Wenn eine Entscheidung hinterfragt wird |
 | `design/` | Referenzbilder (PDF-Vorlage, UI-Entwürfe) | Bei PDF- und UI-Design |
+| `architektur-uebersicht.html` | Übersicht mit Diagrammen: Backend, Frontend, CI/CD, Infrastruktur, wo was liegt (im Browser öffnen) | Zum Einstieg und Wiederfinden |
 
 ## Pflege
 - Neue Entscheidung: ADR aus `entscheidungen/adr-vorlage.md` kopieren, fortlaufend nummerieren

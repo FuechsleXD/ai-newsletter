@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Architecture overview (German). Open this file in a browser; the diagrams need internet access for Mermaid. -->
+<title>Architektur-Übersicht AI News Digest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical reference for the owner of the project
+   IDEA engineering datasheet: one sheet per layer, exact panels, "where / what" tables
+   PICTURE the overall map (repo -> CI/CD -> AWS -> server -> browser) as one large mermaid diagram, then one diagram per layer
+   COLOUR cobalt title strip, white, black, pale cobalt zones; night ink
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT strip with title and section nav; overview map full width; each layer: diagram left, table right on wide screens, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e7ebf7);--mute:light-dark(#4a5068,#a3abc4);--zone:light-dark(#eef2ff,#131a30);--line:light-dark(#d5dcf2,#26304f);--cobalt:#1240e0;--cob2:light-dark(#1240e0,#7d9bff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--cobalt);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:600}
+.strip p{max-width:70ch;margin:12px 0 18px;color:#dfe6ff}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);padding:8px 14px;border-radius:6px;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:rgba(255,255,255,.16);outline:none}
+h2{font-size:clamp(26px,3vw,36px);font-weight:600;margin-bottom:6px}
+h3{font-size:19px;font-weight:600;margin:26px 0 10px}
+.lead{color:var(--mute);max-width:75ch;margin:0 0 20px}
+section{border-top:1px solid var(--line)}
+.grid{display:grid;gap:24px}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:16px}
+.diag{overflow-x:auto}
+.diag pre.mermaid{margin:0;background:transparent;display:flex;justify-content:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+td:first-child{white-space:nowrap}
+code{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:13.5px;background:var(--zone);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+td code{white-space:normal}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--cob2);margin-right:6px}
+ul.facts{margin:0;padding-left:20px}
+ul.facts li{margin-bottom:6px}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+@media(max-width:600px){table{font-size:14px}td:first-child{white-space:normal}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td:first-child{font-weight:600}}
+</style>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+await mermaid.run();
+</script>
+</head>
+<body>
+
+<div class="band strip">
+  <div class="wrap">
+    <h1>AI News Digest: wo was liegt und was es macht</h1>
+    <p>Vier Schichten, ein Repository. Oben das Gesamtbild, darunter je Schicht ein Diagramm und eine Tabelle mit Ordnern bzw. Paketen. Pfade beziehen sich auf <code style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);color:#fff">ai-news-digest/</code>, sofern nicht anders angegeben.</p>
+    <nav><a href="#gesamt">Gesamtbild</a><a href="#backend">Backend</a><a href="#frontend">Frontend</a><a href="#cicd">CI/CD</a><a href="#infra">Infrastruktur</a></nav>
+  </div>
+</div>
+
+<section class="band" id="gesamt" style="border-top:0">
+  <div class="wrap">
+    <h2>Gesamtbild</h2>
+    <p class="lead">Code liegt auf GitHub. GitHub Actions prüft, baut und rollt aus. Terraform beschreibt AWS. Auf einer einzigen EC2-Instanz laufen fünf Container; Caddy ist der einzige Eingang von außen.</p>
+    <div class="panel diag">
+<pre class="mermaid">
+flowchart LR
+  subgraph gh["GitHub"]
+    repo["Repository<br/>Code, BPMN, Prompts,<br/>Terraform, Doku"]
+    actions["GitHub Actions<br/>ci.yml · cd.yml · infra.yml"]
+  end
+  subgraph aws["AWS eu-central-1 (Terraform)"]
+    ecr["ECR<br/>App-Image"]
+    s3["S3<br/>PDFs, Backups,<br/>Deploy-Dateien"]
+    sm["Secrets Manager"]
+    ses["SES"]
+    cw["CloudWatch + SNS"]
+    evb["EventBridge<br/>Start/Stopp Mo"]
+    subgraph ec2["EC2 · Docker Compose"]
+      caddy["Caddy"]
+      fe["React-UI<br/>(statische Dateien)"]
+      be["Spring-Boot-App<br/>+ CIB seven"]
+      kc["Keycloak"]
+      pg[("PostgreSQL")]
+      gb["Gotenberg"]
+    end
+  end
+  user(["Du im Browser"])
+  claude["Anthropic API"]
+  inbox(["Empfänger"])
+
+  repo --> actions
+  actions -- "Image" --> ecr
+  actions -- "Deploy-Dateien" --> s3
+  actions -- "SSM: deploy.sh" --> ec2
+  user -- HTTPS --> caddy
+  caddy --> fe
+  caddy -- "/api, /bpm" --> be
+  caddy -- "/auth" --> kc
+  be --> pg
+  kc --> pg
+  be --> gb
+  be --> claude
+  be --> s3
+  be --> sm
+  be --> ses --> inbox
+  be -.-> cw
+  evb -.-> ec2
+</pre>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="backend">
+  <div class="wrap">
+    <h2>Backend</h2>
+    <p class="lead">Eine Spring-Boot-4-Anwendung (Java 21) unter <code>src/main/java/de/fuechsle/ainewsletter/</code>. Die Process Engine CIB seven läuft eingebettet im selben Prozess. Grundregel: der BPMN-Prozess beschreibt nur den Ablauf, dünne Delegates rufen Services auf, Konfiguration kommt aus der Datenbank.</p>
+    <div class="grid">
+      <div class="panel diag">
+<pre class="mermaid">
+flowchart TD
+  subgraph ein["Einstiege"]
+    web["web/*<br/>REST-Controller /api/v1"]
+    sched["scheduling<br/>DigestScheduler"]
+    dev["web/dev<br/>nur Profil dev"]
+  end
+  sec["security<br/>JWT, Rollen, Engine-UI"] -.-> web
+  web --> svc["service<br/>Fachlogik der API"]
+  sched --> starter
+  dev --> starter
+  web -- "Jetzt ausführen" --> starter["process/DigestProcessStarter"]
+  starter --> bpmn{{"digest-run.bpmn<br/>CIB seven"}}
+  bpmn --> del["process/*Delegate"]
+  del --> cost["cost<br/>Budget"]
+  del --> res["research<br/>Prüfen, URL-Check"]
+  del --> agg["aggregate"]
+  del --> ren["render<br/>HTML + PDF"]
+  del --> mail["mail"]
+  res --> prov["provider<br/>NewsProvider, Anthropic"]
+  agg --> prov
+  prov --> prompt["prompt<br/>Prompt-Vorlagen"]
+  prov --> secret["secret<br/>Secrets Manager"]
+  ren --> stor["storage<br/>S3 / lokal"]
+  svc --> repo["repository<br/>Spring Data JPA"]
+  del --> repo
+  repo --> dom[("domain<br/>Entities · PostgreSQL")]
+</pre>
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Paket</th><th>Was es macht</th></tr></thead>
+          <tbody>
+            <tr><td><code>web/…</code></td><td>REST-Controller je Bereich (topic, model, provider, recipient, schedule, run, cost, budget), DTOs als Records; <code>GlobalExceptionHandler</code> macht Fehler zu Problem Details</td></tr>
+            <tr><td><code>security</code></td><td>JWT-Prüfung gegen Keycloak, Rollen ADMIN/VIEWER (<code>@AdminOnly</code>, <code>@ViewerOrAdmin</code>), eigene Filterkette für Engine-REST und Engine-UI</td></tr>
+            <tr><td><code>service</code></td><td>Fachlogik hinter der API: Topics, Modelle, Empfänger, Läufe, Abbruch, Rate-Limit</td></tr>
+            <tr><td><code>process</code></td><td>Der Prozess: <code>DigestProcessStarter</code> startet ihn, je BPMN-Schritt ein Delegate (PrepareRun, CheckBudget, Research, CheckNews, Aggregate, RenderDigest, SendMails, FinishRun, NotifyOperator)</td></tr>
+            <tr><td><code>scheduling</code></td><td>Liest Cron und Zeitzone je Topic aus der DB, startet Läufe, holt verpasste Starts bis 6 h nach</td></tr>
+            <tr><td><code>provider</code></td><td>Schnittstelle <code>NewsProvider</code>, Umsetzung <code>AnthropicNewsProvider</code> (Spring AI), Begrenzung paralleler Aufrufe je Anbieter</td></tr>
+            <tr><td><code>research</code></td><td>Antworten der Modelle parsen, Meldungen prüfen (Zeitraum, Duplikate), <code>UrlChecker</code> mit SSRF-Schutz</td></tr>
+            <tr><td><code>aggregate</code></td><td>Aggregator-Aufruf und Auswertung seines JSON</td></tr>
+            <tr><td><code>render</code></td><td>Digest aus Thymeleaf-Vorlagen, PDF über <code>GotenbergClient</code>, Einhalten einer Seite</td></tr>
+            <tr><td><code>mail</code></td><td>Versand an Empfänger (ein Protokolleintrag je Empfänger), Mails an dich als Betreiber</td></tr>
+            <tr><td><code>cost</code></td><td>Kosten je Aufruf aus den Modellpreisen, Monatsbudget, Budgetwarnung, Kostenberichte</td></tr>
+            <tr><td><code>prompt</code></td><td>Lädt die versionierten Prompts und füllt die Platzhalter</td></tr>
+            <tr><td><code>secret</code></td><td>Holt Secrets aus dem Secrets Manager (prod) oder aus Umgebungsvariablen (lokal)</td></tr>
+            <tr><td><code>storage</code></td><td>PDFs nach S3 (prod) oder ins lokale Verzeichnis</td></tr>
+            <tr><td><code>domain</code>, <code>repository</code></td><td>JPA-Entities (Topic, DigestRun, NewsItem …) und ihre Repositories</td></tr>
+            <tr><td><code>maintenance</code></td><td>Wartungsjob nach dem Start und danach regelmäßig: Aufbewahrung, Engine-Historie, überfällige Läufe nach 3 h abbrechen</td></tr>
+            <tr><td><code>metrics</code></td><td>Micrometer-Metriken, Versand an CloudWatch</td></tr>
+            <tr><td><code>config</code></td><td>Einstellungen (<code>NewsDigestProperties</code>), AWS-Clients, Engine-Einstellungen, OpenAPI</td></tr>
+            <tr><td><code>migration</code></td><td>Java-Migration für die Engine-Tabellen im Schema <code>bpm</code></td></tr>
+            <tr><td><code>eval</code></td><td>Profil <code>eval</code>: echte Läufe exportieren, für Prompt-Arbeit</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <h3>Ressourcen unter <code>src/main/resources/</code></h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Ordner / Datei</th><th>Inhalt</th></tr></thead>
+        <tbody>
+          <tr><td><code>processes/digest-run.bpmn</code></td><td>Der Prozess <code>digestRun</code>; in Camunda Modeler oder CIB seven Modeler zu öffnen</td></tr>
+          <tr><td><code>prompts/</code></td><td>Prompts für research, aggregate, repair-json, je Version eine Datei; nie überschreiben, nur neue Version</td></tr>
+          <tr><td><code>templates/mail</code>, <code>templates/pdf</code></td><td>Thymeleaf-Vorlagen für HTML-Mail und PDF-Infografik</td></tr>
+          <tr><td><code>pdf/</code>, <code>messages/</code></td><td>Schriften und Icons für das PDF, Texte des Digests (Deutsch/Englisch)</td></tr>
+          <tr><td><code>db/migration/</code></td><td>Flyway-Migrationen der Schemas <code>app</code> und <code>bpm</code>; angewendete nie ändern</td></tr>
+          <tr><td><code>db/dev-data/</code></td><td>Beispieldaten für lokal (z. B. ein Topic)</td></tr>
+          <tr><td><code>application*.yml</code></td><td>Grundeinstellungen und je Profil: <code>dev</code>, <code>prod</code>, <code>eval</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="frontend">
+  <div class="wrap">
+    <h2>Frontend</h2>
+    <p class="lead">Eine React-19-Single-Page-App in <code>frontend/</code> (TypeScript strict, Vite). Sie wird zu statischen Dateien gebaut; in Produktion liefert Caddy diese aus. Daten holt sie nur über die REST-API, mit dem Token aus Keycloak.</p>
+    <div class="grid">
+      <div class="panel diag">
+<pre class="mermaid">
+flowchart TD
+  main["main.tsx"] --> app["app/App.tsx<br/>Routen, Provider"]
+  app --> auth["app/AuthGate + auth.ts<br/>Login bei Keycloak (PKCE)"]
+  auth --> layout["app/Layout<br/>Sidebar, Header"]
+  layout --> pages["features/*<br/>Seiten"]
+  pages --> comp["components/<br/>components/ui (shadcn)"]
+  pages --> q["api/queries.ts<br/>TanStack Query"]
+  q --> client["api/client.ts<br/>openapi-fetch + Token"]
+  client -- "HTTPS /api/v1" --> api(["Backend"])
+  spec["openapi/newsdigest-api.json"] -- "npm run api:generate" --> types["api/schema.d.ts<br/>Typen"]
+  types -.-> client
+  pages --> i18n["i18n/ de.json, en.json"]
+  app --> theme["theme/tokens.css<br/>hell/dunkel"]
+</pre>
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Ordner</th><th>Was drin ist</th></tr></thead>
+          <tbody>
+            <tr><td><code>src/app/</code></td><td>Gerüst: Routen (<code>App.tsx</code>), Anmeldung (<code>AuthGate</code>, <code>auth.ts</code>), Layout, Navigation, Theme-Umschaltung</td></tr>
+            <tr><td><code>src/features/</code></td><td>Eine Seite je Bereich: dashboard, topics (Liste, Formular), runs (Liste, Detail mit PDF und Mail-Vorschau), models, recipients, schedules, costs</td></tr>
+            <tr><td><code>src/api/</code></td><td><code>client.ts</code> (HTTP mit Token), <code>queries.ts</code> (alle Abfragen und Änderungen), <code>schema.d.ts</code> (aus der OpenAPI generiert, nie von Hand ändern)</td></tr>
+            <tr><td><code>src/components/</code></td><td>Eigene Bausteine (BudgetBar, RunNowButton, Badges, Formularteile, Lade-/Fehlerzustände); <code>ui/</code> sind shadcn-Komponenten</td></tr>
+            <tr><td><code>src/lib/</code></td><td>Helfer: Formatierung, Status-Texte, Problem Details auswerten</td></tr>
+            <tr><td><code>src/i18n/</code></td><td>Texte Deutsch und Englisch</td></tr>
+            <tr><td><code>src/theme/</code></td><td>Farben und Abstände als CSS-Variablen (hell/dunkel)</td></tr>
+            <tr><td><code>src/test/</code></td><td>Testaufbau mit Vitest und MSW (gefälschte API)</td></tr>
+            <tr><td><code>openapi/</code></td><td>Exportierte API-Beschreibung des Backends, Quelle der Typen</td></tr>
+            <tr><td><code>public/</code></td><td>Dateien, die unverändert ausgeliefert werden (u. a. <code>theme-init.js</code>)</td></tr>
+            <tr><td><code>dist/</code></td><td>Build-Ergebnis von <code>npm run build</code>; das liefert Caddy aus</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <ul class="facts" style="margin-top:18px">
+      <li><span class="tag">Lokal</span><code>npm run dev</code> startet Vite auf Port 5173 und leitet <code>/api</code> und <code>/bpm</code> an das Backend auf Port 8080 weiter.</li>
+      <li><span class="tag">Prüfen</span><code>npm run lint</code> (oxlint, Prettier), <code>npm run typecheck</code>, <code>npm test</code> (mindestens 80 % Zeilen-Coverage).</li>
+      <li><span class="tag">Engine-UI</span>gehört nicht zum React-Code: der CIB-seven-Webclient unter <code>/bpm</code> kommt mit dem Backend; die React-UI verlinkt ihn nur.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="cicd">
+  <div class="wrap">
+    <h2>CI/CD</h2>
+    <p class="lead">Drei Workflows unter <code>.github/workflows/</code> im Repo-Wurzelordner, dazu Dependabot. Nach AWS kommt GitHub nur über OIDC-Rollen, ohne gespeicherte Schlüssel.</p>
+    <div class="panel diag">
+<pre class="mermaid">
+flowchart LR
+  pr["Pull Request"] --> ci["ci.yml"]
+  pr --> infraplan["infra.yml<br/>fmt, validate, tflint,<br/>shellcheck, plan"]
+  ci --> merge["Merge nach main"]
+  merge --> ci2["ci.yml auf main"]
+  ci2 -- grün --> cd["cd.yml"]
+  cd --> ok{"Freigabe<br/>Environment prod"}
+  ok --> b["Image arm64 bauen<br/>→ ECR"]
+  b --> ui["UI bauen<br/>Deploy-Dateien → S3"]
+  ui --> on["Instanz starten,<br/>falls aus"]
+  on --> dep["SSM: deploy.sh<br/>auf dem Server"]
+  dep --> smoke{"Smoke-Test<br/>HTTPS"}
+  smoke -- Fehler --> rb["Rollback auf<br/>vorheriges Image"]
+  smoke -- ok --> off["Instanz wieder stoppen,<br/>falls sie aus war"]
+  rb --> off
+  hand(["Du, von Hand"]) --> apply["infra.yml<br/>terraform apply<br/>mit Freigabe"]
+  dab(["Dependabot<br/>wöchentlich"]) --> pr
+</pre>
+    </div>
+    <div class="grid" style="margin-top:20px">
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Workflow / Job</th><th>Was er macht</th></tr></thead>
+          <tbody>
+            <tr><td><code>ci.yml</code> backend</td><td><code>./mvnw clean verify</code>: Build, Tests mit Testcontainers, JaCoCo-Schwellen, Formatierung</td></tr>
+            <tr><td><code>ci.yml</code> frontend</td><td>Lint, Format, Typen, Tests mit Coverage, Build</td></tr>
+            <tr><td><code>ci.yml</code> image</td><td>Docker-Image bauen, Trivy-Scan, Smoke-Test von <code>docker-compose.prod.yml</code> (<code>docker/smoke-test.sh</code>)</td></tr>
+            <tr><td><code>ci.yml</code> dependency-review</td><td>Nur bei PRs: neue Abhängigkeiten mit Schwachstellen blockieren</td></tr>
+            <tr><td><code>cd.yml</code> deploy</td><td>Nach grüner CI auf main oder von Hand (auch Rollback auf einen Tag); Ablauf wie im Diagramm</td></tr>
+            <tr><td><code>infra.yml</code> check, plan</td><td>Bei PRs auf Terraform oder Server-Skripte: prüfen und <code>terraform plan</code> (nur lesend)</td></tr>
+            <tr><td><code>infra.yml</code> apply</td><td>Nur von Hand gestartet, mit Freigabe im Environment prod</td></tr>
+            <tr><td><code>.github/dependabot.yml</code></td><td>Wöchentliche Updates für Maven, npm, Docker, Compose, Terraform, Actions</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Skript (<code>infra/cd/</code>)</th><th>Wofür cd.yml es nutzt</th></tr></thead>
+          <tbody>
+            <tr><td><code>instance-power.sh</code></td><td>Instanz starten/stoppen, wartet auf SSM bzw. laufende Läufe</td></tr>
+            <tr><td><code>current-tag.sh</code></td><td>Welches Image läuft gerade (Rollback-Ziel)</td></tr>
+            <tr><td><code>deploy-release.sh</code></td><td>Startet <code>deploy.sh</code> per SSM für einen Image-Tag</td></tr>
+            <tr><td><code>smoke-test-prod.sh</code></td><td>Health, UI und ihr Skript, API ohne Token = 401, Realm, Engine-UI</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Der Release-Tag ist der Git-SHA; ein Image wird nie als <code>latest</code> ausgerollt.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="infra">
+  <div class="wrap">
+    <h2>Infrastruktur</h2>
+    <p class="lead">AWS-Ressourcen als Terraform-Code in <code>infra/terraform/</code> (State in S3). Auf dem Server läuft alles mit Docker Compose; die Skripte dafür liegen in <code>infra/server/</code> und kommen bei jedem Deployment über S3 auf die Instanz.</p>
+    <div class="grid">
+      <div class="panel diag">
+<pre class="mermaid">
+flowchart TD
+  net["Internet"] -- "80/443" --> caddy
+  subgraph ec2["EC2 t4g · Docker-Daten auf eigenem EBS-Volume"]
+    caddy["caddy<br/>TLS, Routing, CSP"]
+    app["app<br/>Spring Boot :8080<br/>Actuator :8081 intern"]
+    kc["keycloak<br/>:8080 intern, Konsole<br/>nur per SSM :8180"]
+    pg[("postgres<br/>DBs newsdigest + keycloak")]
+    gb["gotenberg<br/>ohne Internet"]
+    timer["systemd-Timer<br/>backup.sh"]
+  end
+  caddy --> app
+  caddy --> kc
+  app --> pg
+  kc --> pg
+  app --> gb
+  timer -- "pg_dump" --> s3[("S3 Backups")]
+  app -- "Logs (awslogs)" --> cw["CloudWatch"]
+</pre>
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Terraform-Datei</th><th>Was sie anlegt</th></tr></thead>
+          <tbody>
+            <tr><td><code>network.tf</code></td><td>Eigene VPC, ein öffentliches Subnetz, kein NAT; nur 80/443 offen</td></tr>
+            <tr><td><code>compute.tf</code></td><td>Die EC2-Instanz, Elastic IP, verschlüsseltes Daten-Volume; Startskript aus <code>templates/user-data.sh.tftpl</code></td></tr>
+            <tr><td><code>schedule.tf</code></td><td>EventBridge-Zeitpläne: Mo 06:30 starten, 08:00 stoppen</td></tr>
+            <tr><td><code>storage.tf</code></td><td>S3-Buckets (PDFs, Backups, Deploy-Dateien), ECR-Repository</td></tr>
+            <tr><td><code>security.tf</code></td><td>Instanzrolle mit minimalen Rechten, leere Secrets (Werte trägst du von Hand ein)</td></tr>
+            <tr><td><code>dns-mail.tf</code></td><td>Route-53-Einträge, SES-Domain, Mail-From, Bounces an SNS</td></tr>
+            <tr><td><code>monitoring.tf</code></td><td>Log-Gruppe, Alarme der Instanz, SNS-Thema, Snapshot-Plan, AWS-Budget</td></tr>
+            <tr><td><code>app-monitoring.tf</code></td><td>Alarme auf App-Metriken: Lauf fehlgeschlagen, Budget, App fehlt, Backup fehlt</td></tr>
+            <tr><td><code>github-oidc.tf</code></td><td>OIDC-Anbieter und Rollen für plan, apply und CD</td></tr>
+            <tr><td><code>variables.tf</code>, <code>prod.tfvars</code></td><td>Eingaben, z. B. Domain und Zeitfenster <code>run_window</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <h3>Was sonst noch wohin gehört</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Ort</th><th>Inhalt</th></tr></thead>
+        <tbody>
+          <tr><td><code>docker-compose.yml</code></td><td>Lokal: PostgreSQL, Keycloak (dev), Mailpit, Gotenberg; die App startest du mit Maven</td></tr>
+          <tr><td><code>docker-compose.prod.yml</code></td><td>Produktion: caddy, app, postgres, keycloak, gotenberg, mit festen Versionen</td></tr>
+          <tr><td><code>docker-compose.aws.yml</code></td><td>Nur auf dem Server: Container-Logs nach CloudWatch</td></tr>
+          <tr><td><code>Dockerfile</code></td><td>Baut das App-Image (Nicht-Root-Benutzer, ohne Secrets)</td></tr>
+          <tr><td><code>docker/caddy/Caddyfile</code></td><td>Routen und Sicherheits-Header von Caddy</td></tr>
+          <tr><td><code>docker/postgres/init/</code></td><td>Legt beim ersten Start die DB-Benutzer an (Migration, App, Keycloak)</td></tr>
+          <tr><td><code>docker/keycloak/</code></td><td>Lokale Testbenutzer (admin, viewer)</td></tr>
+          <tr><td><code>infra/keycloak/</code></td><td>Realm <code>newsdigest</code> als Datei, Skript für den Engine-UI-Client</td></tr>
+          <tr><td><code>infra/server/deploy.sh</code></td><td>Auf dem Server: Secrets holen, Dateien aus S3 holen, <code>docker compose up --wait</code></td></tr>
+          <tr><td><code>infra/server/backup*</code></td><td>Backup-Skript und systemd-Units: 10 min nach dem Start und vor dem Stopp</td></tr>
+          <tr><td><code>infra/server/run-on-server.sh</code></td><td>Einen Befehl per SSM auf dem Server ausführen</td></tr>
+          <tr><td><code>infra/server/keycloak-console-url.sh</code></td><td>Hilft beim Öffnen der Keycloak-Konsole über Portweiterleitung</td></tr>
+          <tr><td><code>infra/server/upload-deploy-files.sh</code></td><td>Lädt Compose-Dateien, Caddyfile, Skripte und UI nach <code>s3://…/releases/&lt;tag&gt;/</code></td></tr>
+          <tr><td><code>docs/betrieb/</code></td><td>Runbooks: Bootstrap, Deployment, Zeitfenster, Keycloak, Alarme, Wiederherstellung</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -194,6 +194,21 @@ sequenceDiagram
 
 The API is a stateless OAuth2 resource server; roles come from the Keycloak token. Brute-force protection and a password policy are on; there is no self-registration.
 
+## Security
+
+| Area | Measures |
+|---|---|
+| Network | Only Caddy is public (80/443, HTTPS with HSTS). No SSH port; admin access via SSM only. PostgreSQL and Gotenberg sit in a Docker network without internet access. Actuator, `/engine-rest`, the dev endpoints and the Keycloak admin console are not reachable from the outside; the smoke test checks this after every deployment |
+| Authentication | Keycloak with authorization code + PKCE, brute-force lockout, password policy, optional TOTP. Tokens stay in browser memory only; refresh tokens rotate |
+| Authorization | Default deny. The backend checks signature (RS256 only), issuer, audience, expiry and token type. `VIEWER` reads, `ADMIN` changes; a test makes sure no changing endpoint lacks the admin check. Engine UI and engine REST for `ADMIN` only, with engine authorizations on |
+| Secrets | Only in AWS Secrets Manager; the database stores secret names. The instance role may read `newsdigest/prod/*` only; GitHub Actions uses OIDC, no stored keys |
+| LLM output | Treated as untrusted: escaped in mail and PDF, shown as text in the UI. Source URLs are checked with SSRF protection (no private, loopback, link-local, metadata or special IPv6 ranges, re-checked after every redirect). Gotenberg may neither load URLs nor run JavaScript |
+| Browser | CSP without inline scripts, `frame-ancestors 'none'`; the mail preview runs in a sandboxed frame. Same origin for UI, API, Keycloak and engine UI, so no CORS |
+| AWS | IMDSv2 required, encrypted volumes, private versioned S3 buckets with TLS only, least-privilege IAM roles |
+| Supply chain | Dependency review, Trivy image scan, Dependabot; the app container runs as non-root and contains no secrets |
+
+Known trade-offs of the proof of concept: one server without a WAF (it runs only about 1.5 hours a week), no CSP on `/bpm` (the CIB seven web client needs an inline import map), `style-src 'unsafe-inline'` for the UI components, and a theoretical DNS-rebinding window in the URL check (only the status code is read; IMDSv2 blocks the metadata service). Details in [`docs/06-security.md`](ai-news-digest/docs/06-security.md).
+
 ## Tech stack
 
 | Area | Choice |
