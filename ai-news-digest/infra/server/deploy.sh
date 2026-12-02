@@ -33,7 +33,10 @@ if ! aws s3 ls "${files}infra/server/deploy.sh" >/dev/null 2>&1; then
 fi
 echo "Fetching deploy files from $files"
 mkdir -p "$app_dir"
-aws s3 sync "$files" "$app_dir/" --delete --only-show-errors
+# --exact-timestamps: by default a download skips a file of the same size unless the local copy is
+# newer. A new index.html of the UI often has the same size (only the hash in the script name
+# changes), stayed old and pointed to a script that --delete had removed: blank UI (02.12.2026).
+aws s3 sync "$files" "$app_dir/" --delete --exact-timestamps --only-show-errors
 chmod 0755 "$app_dir"/infra/server/*.sh
 
 echo "Reading start secrets"
