@@ -56,6 +56,16 @@ expect() {
 expect "Health check" 200 /health '"status":"UP"'
 expect "React UI" 200 / '<div id="root">'
 expect "UI route served by the UI" 200 /topics/1 '<div id="root">'
+# The entry script of index.html exists (otherwise Caddy answers with index.html: blank UI)
+ui_script="$(curl -sk https://localhost/ | grep -oE 'src="/assets/[^"]+[.]js"' | head -n 1 \
+  | cut -d'"' -f2 || true)"
+ui_script_type="$(curl -sk -o /dev/null -w '%{content_type}' "https://localhost${ui_script:-/missing}")"
+if [[ -n "$ui_script" && "$ui_script_type" == *javascript* ]]; then
+  echo "OK    UI script delivered: $ui_script -> $ui_script_type"
+else
+  echo "FAIL  UI script delivered: ${ui_script:-no script in index.html} -> $ui_script_type"
+  failures=$((failures + 1))
+fi
 # Not published: unknown paths get the UI's index.html, never the app
 expect "Actuator not public" 200 /actuator/env '<div id="root">'
 expect "Dev endpoint not public" 200 /dev/topics/1/runs '<div id="root">'
