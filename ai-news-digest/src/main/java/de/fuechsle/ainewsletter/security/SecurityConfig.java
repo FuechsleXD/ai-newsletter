@@ -7,6 +7,8 @@ import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -34,7 +36,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  *       The controllers check the same again ({@link ViewerOrAdmin}, {@link AdminOnly})
  *   <li>Actuator: only {@code health} and {@code info}, on the internal management port
  *   <li>Profile {@code dev}: {@code /dev/**}, Swagger UI and the OpenAPI description without login
- *   <li>Everything else, including engine paths, is denied
+ *   <li>Engine REST API and engine UI: own chains in {@link EngineSecurityConfig} (run first)
+ *   <li>Everything else is denied
  * </ul>
  *
  * The signing keys are fetched on the first token, so the app also starts while Keycloak is down;
@@ -50,6 +53,7 @@ public class SecurityConfig {
   static final String API_POLICY = "default-src 'none'; frame-ancestors 'none'";
 
   @Bean
+  @Order(Ordered.LOWEST_PRECEDENCE)
   SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment)
       throws Exception {
     boolean dev = Arrays.asList(environment.getActiveProfiles()).contains("dev");

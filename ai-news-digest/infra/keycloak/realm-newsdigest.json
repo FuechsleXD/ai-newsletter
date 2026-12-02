@@ -77,6 +77,45 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "newsdigest-bpm",
+      "name": "AI News Digest engine UI",
+      "description": "CIB seven web client under /bpm (roadmap 25): confidential, signs in on its server side and calls the engine REST API with the user's access token",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${NEWSDIGEST_BPM_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": [
+        "${NEWSDIGEST_UI_URL}/bpm/*"
+      ],
+      "webOrigins": [
+        "${NEWSDIGEST_UI_URL}"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "${NEWSDIGEST_UI_URL}/bpm/*",
+        "use.refresh.tokens": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience newsdigest-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "newsdigest-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ]
 }

@@ -59,9 +59,9 @@ frontend/src/
 
 ## Engine-UI (CIB seven)
 - Ziel: Prozessinstanzen, Incidents und Jobs aus dem UI erreichbar
-- Webapps und Engine-REST kommen aus dem passenden CIB-seven-Starter; Artefakte und Pfade in der Doku prüfen, nicht raten
-- Stufe 1: Menüpunkt "Prozesse" öffnet die Engine-Webapp unter `/bpm` in einem neuen Tab (kein iframe). Der Menüpunkt (nur ADMIN) gibt es seit Schritt 22; bis Schritt 25 zeigt `/bpm/` noch die Seite "nicht gefunden"
-- Gemeinsame Anmeldung über Keycloak (siehe ADR-010): die Engine-Webapp nutzt Spring Security OAuth2 Login (Single Sign-On) gegen denselben Realm, das Plugin `cibseven-keycloak` liefert Benutzer und Gruppen aus Keycloak an die Engine
+- Webapps und Engine-REST kommen aus den CIB-seven-Startern `cibseven-bpm-spring-boot-starter-webapp` und `-rest` (Schritt 25)
+- Stufe 1 (Schritt 25): Menüpunkt "Prozesse" (nur ADMIN) öffnet den CIB-seven-Webclient unter `/bpm` in einem neuen Tab (kein iframe), mit Aufgaben, Cockpit (Prozesse, Instanzen, Incidents, Jobs) und Admin. Lokal leitet Vite `/bpm` an das Backend weiter
+- Gemeinsame Anmeldung über Keycloak (ADR-010 mit Nachtrag): der Webclient meldet sich selbst als Client `newsdigest-bpm` an; dank der Keycloak-Sitzung der React-UI ohne zweite Passworteingabe. Details in `06-security.md`
 - Nur Benutzer mit Realm-Rolle `ADMIN` haben in der Engine Zugriff (Berechtigungen in der Engine aktiviert, Gruppe `ADMIN` erhält die nötigen Rechte)
 - Stufe 2 (später): eigene React-Ansichten für Instanzen und Incidents der `digestRun`-Läufe, verknüpft über `process_instance_id`
 - Nur für `ADMIN`

@@ -25,6 +25,7 @@ NEWSDIGEST_MAIL_FROM=digest@example.test
 NEWSDIGEST_MAIL_OPERATOR=operator@example.test
 KEYCLOAK_DB_PASSWORD=smokeonly
 KEYCLOAK_ADMIN_PASSWORD=smokeonly
+NEWSDIGEST_BPM_CLIENT_SECRET=smokeonly
 EOF
 
 compose() { docker compose -p "$project" -f docker-compose.prod.yml --env-file "$env_file" "$@"; }
@@ -60,7 +61,10 @@ expect "Actuator not public" 200 /actuator/env '<div id="root">'
 expect "Dev endpoint not public" 200 /dev/topics/1/runs '<div id="root">'
 # API only with a token (roadmap 20)
 expect "API needs a token" 401 /api/v1/topics '"title":"Nicht angemeldet"'
-expect "Engine not public" 200 /engine-rest/process-definition '<div id="root">'
+expect "Engine REST API not public" 200 /engine-rest/process-definition '<div id="root">'
+# Engine UI (roadmap 25): the web client is delivered, it signs in at Keycloak itself
+expect "Engine UI" 200 /bpm/ 'content="CIB seven"'
+expect "Classic webapps closed" 401 /bpm/app/cockpit/
 # Realm with the public issuer; admin console and master realm stay internal
 expect "Realm" 200 /auth/realms/newsdigest/.well-known/openid-configuration \
   '"issuer":"https://localhost/auth/realms/newsdigest"'

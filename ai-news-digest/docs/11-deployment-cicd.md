@@ -19,7 +19,7 @@
 - Genau eine App-Instanz: der Scheduler läuft nur einmal; der Teilindex in der DB schützt zusätzlich
 - Öffentlich nur Ports 80/443 (Caddy); Backend, Actuator und DB nur im Docker-Netz bzw. privat
 - Kosten vor dem Aufbau mit dem AWS-Preisrechner schätzen
-- Caddy veröffentlicht die React-UI, die API, die Login-Pfade von Keycloak und den Health-Check; Engine-UI (bis Schritt 25), Actuator und Dev-Endpunkte sind von außen nicht erreichbar
+- Caddy veröffentlicht die React-UI, die API, die Engine-UI unter `/bpm` (seit Schritt 25, nur ADMIN), die Login-Pfade von Keycloak und den Health-Check; die Engine-REST-API, Actuator und Dev-Endpunkte sind von außen nicht erreichbar
 - Container-Logs gehen per Docker-Log-Treiber `awslogs` nach CloudWatch (Aufbewahrung siehe Defaults)
 - Betriebssystem-Updates der Instanz über AWS Systems Manager Patch Manager (wöchentliches Wartungsfenster)
 - SES: Bounces und Beschwerden werden per SNS (Topic der Alarme) an den Betreiber gemeldet, die Weiterleitung per Mail ist aus; betroffene Empfänger deaktiviere ich manuell (Runbook `docs/betrieb/alarme.md`)

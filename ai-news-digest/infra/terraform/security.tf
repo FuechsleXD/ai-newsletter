@@ -13,6 +13,7 @@ locals {
     "mail/operator"  = "Mail address of the operator for error mails"
     "keycloak/db"    = "Password of the database user keycloak (letters and digits)"
     "keycloak/admin" = "Password of the temporary Keycloak admin temp-admin (letters and digits)"
+    "keycloak/bpm"   = "Secret of the Keycloak client newsdigest-bpm of the engine UI (letters and digits)"
   }
 }
 

@@ -157,8 +157,9 @@ jobs:
             summary "Deployment of \`$TAG\` failed, no other release to roll back to"
             exit 1
           fi
+          # The previous release may be older than the engine UI (roadmap 25)
           if infra/cd/deploy-release.sh "$INSTANCE" "$DEPLOY_BUCKET" "$PREVIOUS" \
-              && infra/cd/smoke-test-prod.sh "$DOMAIN"; then
+              && SKIP_ENGINE_UI=1 infra/cd/smoke-test-prod.sh "$DOMAIN"; then
             summary "Deployment of \`$TAG\` failed, rolled back to \`$PREVIOUS\`"
           else
             summary "Deployment of \`$TAG\` failed and the rollback to \`$PREVIOUS\` failed too"

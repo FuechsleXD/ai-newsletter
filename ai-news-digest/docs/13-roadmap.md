@@ -32,9 +32,9 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 
 
 ## Phase 4 – Breite im Backend
-- [~] 13. Weitere Anbieter/Modelle, echte Parallelität (nicht-exklusive Jobs, Semaphore pro Anbieter), Parallelitäts-Tests
+- [x] 13. Weitere Anbieter/Modelle, echte Parallelität (nicht-exklusive Jobs, Semaphore pro Anbieter), Parallelitäts-Tests
   - [x] 13a. Echte Parallelität mit einem zweiten Anthropic-Modell (Claude Haiku 5.5): Semaphore pro Anbieter (`ProviderCallLimiter`), Job-Executor passend konfiguriert, Parallelitäts-Tests. Gefunden und behoben: die Async-Attribute standen am Task statt an der Multi-Instance, die Recherche lief deshalb bisher nacheinander; ohne `asyncAfter` der Instanzen wurde bei der Kollision am Join das Modell doppelt aufgerufen; Eval-Lauf 10 (Sonnet und Haiku gleichzeitig) zeigte versteckte SDK-Wiederholungen nach dem Timeout: jetzt `maxRetries` 0, Timeout 300 s, Sperrzeit 20 min (ADR-014, Nachtrag)
-  - [ ] 13b. Zweiter Anbieter (Auswahl offen, offener Punkt 4)
+  - [x] 13b. Zweiter Anbieter: entfällt, das zweite Modell aus 13a reicht für den Proof of Concept (ADR-007, Nachtrag 2026-12-02)
 - [x] 14. URL-Prüfung mit SSRF-Schutz, Duplikate gegen frühere Läufe, letzte Überschriften an den Aggregator (`UrlChecker`, `UrlCheckPolicy`, `DUPLICATE_PREVIOUS` über 90 Tage, `{{previousHeadlines}}`; keine neue Migration)
 
 - [x] 15. Budget-Gateway, Kostenauswertung: Budgetprüfung vor dem Lauf (seit Schritt 6), Warnung bei der Warnschwelle einmal pro Monat (End-Listener, `budget_warning`), `CostReportService` nach Topic, Modell und Monat (REST in Schritt 19), Preisstufen nach Prompt-Länge (ADR-018), Schätzung abgebrochener Aufrufe (ADR-014 Nachtrag 2), Budgetzeile im Eval-Export; Migration V7
@@ -55,7 +55,7 @@ Leitidee: erst ein schmaler Durchstich von Anfang bis Ende, dann früh deployen,
 - [x] 22. React-Grundgerüst: Routing, Theme aus Design-Tokens (dunkel/hell), Deutsch und Englisch, Login mit Keycloak (PKCE), aus OpenAPI generierter API-Client (Kopie der Beschreibung im Frontend, Abgleich per Backend-Test), Frontend-CI mit Coverage, Auslieferung über Caddy mit CSP
 - [x] 23. Konfigurationsseiten: Topics, Zeitpläne (mit Vorschau), Anbieter und Modelle, Empfänger, Budget
 - [x] 24. Dashboard, Läufe (Filter, Detail mit Ergebnissen, Meldungen, PDF, Mail-Vorschau, Abbrechen, "Jetzt ausführen"), Kosten. Schritte 22–24 zusammen umgesetzt
-- [ ] 25. Engine-UI Stufe 1: neuer Tab, Single Sign-On über Keycloak mit `cibseven-keycloak`
+- [x] 25. Engine-UI Stufe 1: neuer Tab, Single Sign-On über Keycloak; umgesetzt mit dem CIB-seven-Webclient unter `/bpm` und eigener Anmeldung als Client `newsdigest-bpm` statt `cibseven-keycloak` (gibt es nicht für CIB seven 3.0, ADR-010 Nachtrag), Engine-REST nur für ADMIN, Engine-Berechtigungen an
 
 ## Später
 - Engine-UI Stufe 2 (eigene React-Ansichten)

@@ -1,0 +1,5 @@
+# Test-only values, added to src/main/resources/application.yml (config/ has the higher priority).
+# Engine UI (roadmap 25): the web client needs a client secret to start; tests never call Keycloak.
+newsdigest:
+  bpm:
+    client-secret: test-only

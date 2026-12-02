@@ -70,6 +70,9 @@ camunda:
       schema-name: bpm
       table-prefix: bpm.
     # No default admin user: identities come from Keycloak (step 25)
+    # Engine UI (roadmap 25, ADR-010): under /bpm instead of the default path
+    webapp:
+      application-path: /bpm
     # Deploys src/main/resources/processes/*.bpmn on start (only changed models get a new version)
     auto-deployment-enabled: true
     deployment-resource-pattern: classpath*:processes/*.bpmn
@@ -103,6 +106,46 @@ management:
 logging:
   pattern:
     correlation: "[%X{traceId:-}] "
+
+# Engine UI: CIB seven web client under /bpm (roadmap 25, ADR-010, security.EngineSecurityConfig).
+# It signs in at Keycloak as the confidential client newsdigest-bpm (secret from the environment:
+# NEWSDIGEST_BPM_CLIENT_SECRET, in production from the Secrets Manager) and calls the engine REST API
+# of this app with the user's access token. The browser only reaches the sign-in page through the
+# public address (newsdigest.auth.issuer); token, keys and user info are fetched internally
+# (newsdigest.bpm.realm-url, NEWSDIGEST_BPM_REALM_URL, in production http://keycloak:8080/...). The key of its session tokens
+# is generated at start (config.EngineUiSigningKey).
+newsdigest:
+  bpm:
+    realm-url: ${newsdigest.auth.issuer:http://localhost:8180/realms/newsdigest}
+    client-secret: ""
+
+cibseven:
+  webclient:
+    engine-rest:
+      url: http://localhost:${server.port:8080}
+      path: /engine-rest
+    user:
+      # OAuth2UserProvider of CIB seven that tolerates Keycloak being down at start
+      provider: de.fuechsle.ainewsletter.security.EngineUiUserProvider
+    sso:
+      active: true
+      client-id: newsdigest-bpm
+      client-secret: ${newsdigest.bpm.client-secret}
+      scopes: openid profile
+      user-id-property: preferred_username
+      user-name-property: name
+      access-token-to-engine-rest: true
+      endpoints:
+        authorization: ${newsdigest.auth.issuer:http://localhost:8180/realms/newsdigest}/protocol/openid-connect/auth
+        token: ${newsdigest.bpm.realm-url}/protocol/openid-connect/token
+        jwks: ${newsdigest.bpm.realm-url}/protocol/openid-connect/certs
+        user: ${newsdigest.bpm.realm-url}/protocol/openid-connect/userinfo
+        end-session: ${newsdigest.auth.issuer:http://localhost:8180/realms/newsdigest}/protocol/openid-connect/logout
+    # Not used: process modeler (needs its own tables) and plugins
+    modeler:
+      enabled: false
+    plugins:
+      enabled: false
 
 # OpenAPI description under /v3/api-docs; Swagger UI only in profile dev (docs/05-api.md)
 springdoc:

@@ -165,6 +165,18 @@
       <artifactId>cibseven-bpm-spring-boot-starter</artifactId>
       <version>${cibseven.version}</version>
     </dependency>
+    <!-- Engine UI under /bpm (roadmap 25, ADR-010): web client and engine REST API; login and
+         engine identity are wired in security.EngineSecurityConfig -->
+    <dependency>
+      <groupId>org.cibseven.bpm.springboot</groupId>
+      <artifactId>cibseven-bpm-spring-boot-starter-webapp</artifactId>
+      <version>${cibseven.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.cibseven.bpm.springboot</groupId>
+      <artifactId>cibseven-bpm-spring-boot-starter-rest</artifactId>
+      <version>${cibseven.version}</version>
+    </dependency>
     <!-- Anthropic chat model without auto-configuration: API keys are resolved per provider at runtime -->
     <dependency>
       <groupId>org.springframework.ai</groupId>

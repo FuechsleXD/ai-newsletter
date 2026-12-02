@@ -13,13 +13,14 @@ Proof of concept, running in production on AWS (`eu-central-1`) since November 2
 | Done | Planned |
 |---|---|
 | BPMN process with parallel research, checks, aggregation, PDF, mail | More providers (step 13) |
-| Anthropic via Spring AI with web search, cost per call, monthly budget | Engine UI with single sign-on (25) |
+| Anthropic via Spring AI with web search, cost per call, monthly budget | |
 | URL check with SSRF protection, duplicates across runs | |
 | Scheduler from the database, instance runs only in a weekly window | |
 | Final infographic design, metrics and CloudWatch alarms | |
 | REST API with OpenAPI, JWT security with Keycloak roles, Keycloak in production | |
 | AWS with Terraform, CI (tests, coverage, Trivy) and CD (approval, SSM, rollback) | |
 | React UI: dashboard, topics, runs, costs, settings; dark/light, German/English | |
+| Engine UI (CIB seven web client) under `/bpm` with Keycloak single sign-on | |
 
 ## Architecture
 

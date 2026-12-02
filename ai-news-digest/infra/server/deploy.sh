@@ -45,6 +45,7 @@ operator="$(secret mail/operator)"
 smtp="$(secret mail/smtp)"
 keycloak_db_password="$(secret keycloak/db)"
 keycloak_admin_password="$(secret keycloak/admin)"
+bpm_client_secret="$(secret keycloak/bpm)"
 smtp_username="$(jq -er '.username' <<<"$smtp")"
 smtp_password="$(jq -er '.password' <<<"$smtp")"
 install -d -m 0700 "$env_dir"
@@ -66,8 +67,9 @@ NEWSDIGEST_MAIL_FROM=digest@$DOMAIN
 NEWSDIGEST_MAIL_OPERATOR=$operator
 KEYCLOAK_DB_PASSWORD=$keycloak_db_password
 KEYCLOAK_ADMIN_PASSWORD=$keycloak_admin_password
+NEWSDIGEST_BPM_CLIENT_SECRET=$bpm_client_secret
 EOF
-unset postgres_password migration_password app_password operator smtp smtp_username smtp_password   keycloak_db_password keycloak_admin_password
+unset postgres_password migration_password app_password operator smtp smtp_username smtp_password   keycloak_db_password keycloak_admin_password bpm_client_secret
 
 echo "Logging in to ECR"
 aws ecr get-login-password | docker login --username AWS --password-stdin \

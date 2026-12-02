@@ -17,3 +17,9 @@ springdoc:
 logging:
   level:
     de.fuechsle.ainewsletter: DEBUG
+
+# Engine UI: secret of the Keycloak client newsdigest-bpm of the local realm (docker-compose.yml);
+# a local-only value like the test users, never used in production
+newsdigest:
+  bpm:
+    client-secret: bpm-local-only
